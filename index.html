@@ -54,8 +54,8 @@ function authV(adm,m2){$("#app").innerHTML=`<div class=box style="max-width:380p
  $("#ag2").onclick=go;$("#ap").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function init(){
  const h=location.hash.slice(1),{data:{session}}=await sb.auth.getSession();if(!session){authV(h==="admin");return}
- me=session.user.id;const{data:p}=await sb.from("profiles").select("name,role").eq("id",me).maybeSingle();
- if(!p||!["teacher","admin"].includes(p.role)){await sb.auth.signOut();authV(h==="admin","접근 권한이 없는 계정입니다. 다시 로그인하세요.");return}
+ me=session.user.id;const{data:p,error:pe}=await sb.from("profiles").select("name,role").eq("id",me).maybeSingle();
+ if(!p||!["teacher","admin"].includes(p.role)){await sb.auth.signOut();authV(h==="admin","접근 권한 확인 실패 · "+(pe?("오류: "+(pe.message||pe.code)):(p?("role="+p.role):"프로필 행을 읽지 못함 (id "+me.slice(0,8)+")")));return}
  isAdmin=p.role==="admin";
  if(h==="admin"&&!isAdmin){await sb.auth.signOut();authV(true);return}
  if(isAdmin)myName="관리자";else{try{myName=localStorage.getItem("tname")||""}catch(e){}if(!myName){await sb.auth.signOut();authV(false);return}}
