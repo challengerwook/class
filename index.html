@@ -116,7 +116,7 @@ function cands(s,q){
 async function put(col,id,data){try{await db.collection(col).doc(id).set(data)}catch(e){msg="저장 실패: "+(e.message||e.code);draw()}}
 async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e){msg="삭제 실패: "+(e.message||e.code);draw()}}
 function bindGrade(){
- document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});if(view==="asg")return bindA();
+ document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;showW=view==="asg";draw()});if(view==="asg")return bindA();
  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=+b.dataset.c;sel=null;pick.clear();draw()});
  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel=b.dataset.s;pick.clear();draw()});
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>del("sep",b.dataset.del.slice(4)));
@@ -147,7 +147,10 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  const k0="g"+g,L=R[k0].filter(x=>A.a[x.id]),a=withTrial(A.a),{o,cf}=issues(k0,a),K=Object.keys(o).length;if(selA>K)selA=1;
  const tot=Object.values(o).reduce((t,l)=>t+l.length,0),dp=k=>{const m=L.filter(x=>a[x.id]===k);return m.filter(x=>x.d==="c").length>m.length/2?"중":"일"};
  const ms=L.filter(x=>a[x.id]===selA).sort((x,y)=>x.nm.localeCompare(y.nm,"ko")),s=selS&&a[selS]?byId(selS):null,ps=W.filter(w=>w.g===k0&&w.st==="p");
- return`${legend()}<div class=box><button class=p id=wb>⚠ 반별 확인 사항 ${tot}건 보기</button> <span class=mut>분리 대상이 같은 반인 경우, 특이사항 학생이 평균보다 몰린 경우를 표시합니다. 교환으로 해소되면 사라집니다.</span></div>
+ const TYC=Array.from({length:K},(_,i)=>i+1).map(k=>{const m=L.filter(x=>a[x.id]===k);return{k,n:m.length,b:m.filter(x=>x.g==1).length,d:dp(k),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)}});
+ const cbox=(()=>{const m=L.filter(x=>a[x.id]===selA).sort((x,y)=>x.nm.localeCompare(y.nm,"ko")),g=TI.map(i=>({i,l:m.filter(x=>tys(x.id).includes(i))})).filter(z=>z.l.length);
+  return`<div class=box><h2>${selA}반 특이사항</h2>${g.length?g.map(z=>`<div style="margin:3px 0"><span class=tg style="background:var(--c${z.i})">${EM[z.i]}${TY[z.i][0]} ${z.l.length}명</span> ${z.l.map(x=>esc(x.nm)).join(", ")}</div>`).join(""):'<div class=mut>이 반에는 특이사항으로 표시된 학생이 없습니다.</div>'}${o[selA].length?`<div class=err style="margin-top:4px">⚠ ${o[selA].map(esc).join(" / ")}</div>`:""}</div>`})();
+ return`${legend()}<div class=box><button class=p id=wb>⚠ 반별 확인 사항 ${tot}건 보기</button> <span class=mut>분리 대상이 같은 반인 경우, 특이사항 학생이 평균보다 몰린 경우를 표시합니다. 교환으로 해소되면 사라집니다.</span></div>${cbox}
  ${trial.length?`<div class=box><h2>내가 시도한 교환 <span class=mut>(내 화면에서만 보이며 저장되지 않음)</span></h2>${trial.map((t,i)=>`<div>${esc(nl(t.a))} ${t.ca}반 ↔ ${esc(nl(t.b))} ${t.cb}반 <button data-ut="${i}">취소</button> <button class=p data-rq="${i}">관리자에게 요청</button></div>`).join("")}<input id=rr placeholder="요청 사유 (선택)" style="width:100%;margin-top:6px"></div>`:""}
  ${ps.length?`<div class=box><h2>승인 대기 중인 교환 요청</h2>${ps.map(w=>`<div class=mut>· ${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 (${esc(who(w))})</div>`).join("")}</div>`:""}
  <div class=tabs>${Array.from({length:K},(_,i)=>i+1).map(k=>`<button class="${k===selA?"on":""}" data-a="${k}">${k}반(${dp(k)}) ${o[k].length?`<span class=err>⚠${o[k].length}</span>`:""}</button>`).join("")}</div>
@@ -155,11 +158,12 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  <div>${s?`<div class=box><h2>${esc(nl(s.id))} · ${a[s.id]}반 <span class=mut>${s.g==1?"남":"여"} ${s.d==="c"?"중":"일"} 성적 ${s.s}</span></h2>
  <div class=mut>같은 선택과목 학생 중 성적이 비슷하고 양쪽 반에 분리 대상이 생기지 않는 학생입니다. 같은 성별이 먼저 나옵니다. 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select></div>
  ${(()=>{const c=candsA(s,a,L);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(y=>`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${y.g==1?"남":"여"} · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})</span> ${tagH(y.id)}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
- ${showW?`<div class=modal><div><h2>반별 확인 사항 (내 시도 반영)</h2>${Object.entries(o).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b>${l.length?`<ul style="margin:2px 0">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:' <span class=ok>이상 없음</span>'}</div>`).join("")}<button data-cw=1>닫기</button></div></div>`:""}`}
+ ${showW?`<div class=modal><div style="max-width:920px"><h2>전체 반 상황 <span class=mut>(내 시도 반영)</span></h2><div class=sc><table><tr><th>반<th>구분<th>인원<th>남<th>여${TY.map((t,i)=>`<th style="color:var(--c${i})">${EM[i]}${t[0]}`).join("")}<th>확인</tr>${TYC.map(r=>`<tr data-gc="${r.k}" style="cursor:pointer"><td>${r.k}<td>${r.d}<td>${r.n}<td>${r.b}<td>${r.n-r.b}${r.t.map((v,i)=>`<td${v?` style="background:color-mix(in srgb,var(--c${i}) 25%,transparent)"`:""}>${v||"·"}`).join("")}<td>${o[r.k].length?`<span class=err>⚠${o[r.k].length}</span>`:'<span class=ok>✔</span>'}</tr>`).join("")}</table></div><div class=mut style="margin:4px 0">반 행을 누르면 그 반으로 이동합니다.</div>${Object.entries(o).filter(e=>e[1].length).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b><ul style="margin:2px 0">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")||'<div class=ok style="margin:6px 0">모든 반 이상 없음</div>'}<button data-cw=1>닫기</button></div></div>`:""}`}
 function bindA(){const g=+location.hash[2],k0="g"+g;
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{selA=+b.dataset.a;selS=null;draw()});
  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{selS=b.dataset.st;draw()});
  document.querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>{showW=false;draw()});
+ document.querySelectorAll("[data-gc]").forEach(b=>b.onclick=()=>{selA=+b.dataset.gc;selS=null;showW=false;draw()});
  const wb=$("#wb");if(wb)wb.onclick=()=>{showW=true;draw()};const bd=$("#bd");if(bd)bd.onchange=()=>{band=+bd.value;draw()};
  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const A=asgOf(k0),a=withTrial(A.a);trial.push({a:selS,b:b.dataset.x,ca:a[selS],cb:a[b.dataset.x]});selS=null;draw()});
  document.querySelectorAll("[data-ut]").forEach(b=>b.onclick=()=>{trial.splice(+b.dataset.ut,1);draw()});
