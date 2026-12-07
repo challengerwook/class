@@ -171,12 +171,13 @@ function lgV(g){if(!window._lg||window._lgG!==g){const Z=NL[g];window._lg=Z?{jf:
   chk=(bad.length?`<div class=err>⚠ 범위와 명렬의 선택과목이 다른 학생 ${bad.length}명 (${esc(bad.slice(0,8).map(([id])=>nl(id)).join(", "))}${bad.length>8?" …":""}) — 범위를 확인하세요.</div>`:`<div class=ok>✔ 모든 학생이 범위와 명렬의 선택과목이 일치합니다.</div>`)+(out.length?`<div class=err>⚠ 범위에 포함되지 않은 반: ${out.join(", ")}반</div>`:"")}
  return`<div class=sepbox style="margin:8px 0"><b>일본어반 · 중국어반 범위</b> <span class=mut>(새 반 번호 기준)</span><div style="margin:6px 0">일본어반 ${inp("jf")} ~ ${inp("jt")} 반 &nbsp; 중국어반 ${inp("cf")} ~ ${inp("ct")} 반</div>${chk}
  ${has?(n?`<button class=p id=svn style="margin-top:6px">이 배정 저장</button>`:`<div class=err>매칭된 학생이 없어 저장할 수 없습니다.</div>`):`<button id=slg style="margin-top:6px">범위만 저장</button>`}</div>`}
+const sepWhy=(x,y)=>[...new Set(S.filter(s=>(s.a===x&&s.b===y)||(s.a===y&&s.b===x)).map(s=>String(s.r||"").trim()).filter(Boolean))].join(" / ")||"사유 없음";
 const nl=id=>{const x=byId(id);return x?`${x.nm}(${id})`:id};
 const SP=()=>{const m={};S.forEach(s=>{(m[s.a]=m[s.a]||new Set()).add(s.b);(m[s.b]=m[s.b]||new Set()).add(s.a)});return m};
 function asgOf(g){const base=N[g];if(!base)return null;const a={...base},moved={};W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;moved[w.a]=w.ca;moved[w.b]=w.cb}});return{a,moved}}
 function withTrial(a){const b={...a},ok=[];trial.forEach(t=>{if(b[t.a]===t.ca&&b[t.b]===t.cb){b[t.a]=t.cb;b[t.b]=t.ca;ok.push(t)}});trial=ok;return b}
 function issues(g,a){const L=R[g].filter(x=>a[x.id]),K=Math.max(...L.map(x=>a[x.id])),sp=SP(),o={},cf=new Set();for(let k=1;k<=K;k++)o[k]=[];
- L.forEach(x=>{(sp[x.id]||[]).forEach(p=>{if(x.id<p&&a[p]===a[x.id]){cf.add(x.id);cf.add(p);o[a[x.id]].push(`분리 대상이 같은 반: ${nl(x.id)} ↔ ${nl(p)}`)}})});
+ L.forEach(x=>{(sp[x.id]||[]).forEach(p=>{if(x.id<p&&a[p]===a[x.id]){cf.add(x.id);cf.add(p);o[a[x.id]].push(`분리 대상이 같은 반: ${nl(x.id)} ↔ ${nl(p)} (사유: ${sepWhy(x.id,p)})`)}})});
  TY.forEach((t,i)=>{const av=L.filter(x=>tys(x.id).includes(i)).length/K;for(let k=1;k<=K;k++){const c=L.filter(x=>a[x.id]===k&&tys(x.id).includes(i)).length;if(c>Math.ceil(av))o[k].push(`${t[0]} 학생 몰림: ${c}명 (반 평균 ${av.toFixed(1)}명)`)}});return{o,cf}}
 function candsA(s,a,L){const sp=SP(),ca=a[s.id],D=L.filter(x=>x.d===s.d),mu=D.reduce((t,x)=>t+x.s,0)/D.length,sd=Math.sqrt(D.reduce((t,x)=>t+(x.s-mu)**2,0)/D.length)||1;
  const okIn=(x,k,lv)=>![...(sp[x.id]||[])].some(p=>a[p]===k&&p!==lv);
