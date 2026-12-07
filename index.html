@@ -37,7 +37,7 @@ let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let myName="";const who=x=>(x&&x.n)||"선생님",mine=x=>isAdmin||(x.u===me&&(x.n||"")===myName),slug=()=>encodeURIComponent(myName).replace(/%/g,"");
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let myName="";const who=x=>(x&&x.n)||"선생님",own=x=>isAdmin||(x.u===me&&(x.n||"")===myName),slug=()=>encodeURIComponent(myName).replace(/%/g,"");
 function mkDb(){return{collection:col=>({
  onSnapshot(next,err){let t;const load=async()=>{const{data,error}=await sb.from("docs").select("id,data").eq("col",col);if(error){err&&err(error);return}next({docs:data.map(r=>({id:r.id,data:()=>r.data}))})};
   load();const ch=sb.channel("c-"+col+Math.random()).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"col=eq."+col},()=>{clearTimeout(t);t=setTimeout(load,200)}).subscribe();return()=>sb.removeChannel(ch)},
@@ -100,7 +100,7 @@ function detail(s){
  const fl=F.filter(f=>f.sid===s.id);
  return`<h2>${esc(lab(s))} <span class=mut>학번 ${s.id} · ${s.g==1?"남":"여"} · ${esc(s.b)}</span></h2>
  <div class=sepbox><h2>🔗 분리 학생 (같은 반 배정 금지)</h2>
- ${Object.keys(grp).length?Object.entries(grp).map(([p,l])=>`<div class=cand style="cursor:default"><b>${esc(lab(byId(p)))}</b> <span class=mut>(${p})</span>${l.map(x=>`<div class=mut>· ${esc(who(x))}: ${esc(x.r||"사유 없음")} ${mine(x)?`<button data-del="sep:${x.id}">내 등록 삭제</button>`:""}</div>`).join("")}</div>`).join(""):`<div class=mut>등록된 분리 학생이 없습니다.</div>`}
+ ${Object.keys(grp).length?Object.entries(grp).map(([p,l])=>`<div class=cand style="cursor:default"><b>${esc(lab(byId(p)))}</b> <span class=mut>(${p})</span>${l.map(x=>`<div class=mut>· ${esc(who(x))}: ${esc(x.r||"사유 없음")} ${own(x)?`<button data-del="sep:${x.id}">내 등록 삭제</button>`:""}</div>`).join("")}</div>`).join(""):`<div class=mut>등록된 분리 학생이 없습니다.</div>`}
  <div style="margin-top:8px"><input id=q placeholder="이름 또는 학번으로 검색" style="width:100%"><div id=res></div>
  <input id=rs placeholder="사유 (선택, 사실 위주로 간단히)" style="width:100%;margin-top:6px"><button class=p id=reg style="margin-top:6px">선택한 학생 등록 (<span id=pc>${pick.size}</span>명)</button></div></div>
  <div class=box><h2>특이사항 표시</h2><input id=fm placeholder="메모 (선택)" style="width:100%;margin-bottom:6px">
