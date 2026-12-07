@@ -31,7 +31,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--bd);paddi
 </style></head><body><div id="app">불러오는 중…</div>
 <script>
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
-const TI=TY.map((_,i)=>i);
+const TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="";
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
@@ -80,10 +80,11 @@ function draw(){
  el.innerHTML=out;$("#lo").onclick=async()=>{await sb.auth.signOut();location.reload()};if(h==="admin")bindAdmin();else if(/^g\d$/.test(h))bindGrade();
 }
 /* ---------- 학년 페이지 ---------- */
+const emo=id=>tys(id).map(i=>EM[i]).join("");
 const tys=id=>[...new Set(F.filter(f=>f.sid===id).map(f=>f.t))].sort();
 const bg=id=>{const t=tys(id);if(!t.length)return"";const c=t.map(i=>`color-mix(in srgb,var(--c${i}) 28%,transparent)`);return`background:${c.length>1?`linear-gradient(90deg,${c.join(",")})`:c[0]}`};
 const nSep=id=>new Set(S.filter(s=>s.a===id||s.b===id).map(s=>s.a===id?s.b:s.a)).size;
-function legend(){return`<div class=tabs>${TY.map((t,i)=>`<span class=tg style="background:var(--c${i})" title="${t[1]}">${t[0]}</span>`).join("")}<span class=tg style="background:var(--sep)">↔ 분리 학생 있음</span></div>`}
+function legend(){return`<div class=tabs>${TY.map((t,i)=>`<span class=tg style="background:var(--c${i})" title="${t[1]}">${EM[i]}${t[0]}</span>`).join("")}<span class=tg style="background:var(--sep)">↔ 분리 학생 있음</span></div>`}
 function gradeV(g){const L=R["g"+g];if(!L)return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
  return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=tabs><button class="${view==="reg"?"on":""}" data-v="reg">특이사항·분리 학생 등록</button><button class="${view==="asg"?"on":""}" data-v="asg">배정 확인·교환</button></div>`+(view==="asg"?asgV(g):regV(g))}
 function regV(g){
@@ -92,7 +93,7 @@ function regV(g){
  const ms=L.filter(x=>x.c===cls).sort((a,b)=>a.n-b.n);
  return`${legend()}
  <div class=tabs>${cs.map(c=>`<button class="${c===cls?"on":""}" data-c="${c}">${c}반</button>`).join("")}</div>
- <div class=cols><div class=box>${ms.map(x=>`<div class="row ${sel===x.id?"sel":""}" data-s="${x.id}" style="${bg(x.id)}"><b>${x.n}</b> ${esc(x.nm)} <span class=mut>${x.g==1?"남":"여"}</span>${tys(x.id).map(i=>`<span class=tg style="background:var(--c${i})">${TY[i][0]}</span>`).join("")}${nSep(x.id)?`<span class=tg style="background:var(--sep)">↔${nSep(x.id)}</span>`:""}</div>`).join("")}</div>
+ <div class=cols><div class=box>${ms.map(x=>`<div class="row ${sel===x.id?"sel":""}" data-s="${x.id}" style="${bg(x.id)}"><b>${x.n}</b> ${esc(x.nm)}${emo(x.id)} <span class=mut>${x.g==1?"남":"여"}</span>${tys(x.id).map(i=>`<span class=tg style="background:var(--c${i})">${TY[i][0]}</span>`).join("")}${nSep(x.id)?`<span class=tg style="background:var(--sep)">↔${nSep(x.id)}</span>`:""}</div>`).join("")}</div>
  <div>${sel&&byId(sel)?detail(byId(sel)):`<div class=box>왼쪽에서 학생을 클릭하세요.</div>`}</div></div>`;
 }
 function detail(s){
@@ -104,7 +105,7 @@ function detail(s){
  <div style="margin-top:8px"><input id=q placeholder="이름 또는 학번으로 검색" style="width:100%"><div id=res></div>
  <input id=rs placeholder="사유 (선택, 사실 위주로 간단히)" style="width:100%;margin-top:6px"><button class=p id=reg style="margin-top:6px">선택한 학생 등록 (<span id=pc>${pick.size}</span>명)</button></div></div>
  <div class=box><h2>특이사항 표시</h2><input id=fm placeholder="메모 (선택)" style="width:100%;margin-bottom:6px">
- <div>${TY.map((t,i)=>{const m=fl.find(f=>f.t===i&&f.u===me&&(f.n||"")===myName);return`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;background:color-mix(in srgb,var(--c${i}) 22%,var(--bg));border:2px solid ${m?`var(--c${i})`:"transparent"}"><b>${t[0]}</b><span style="flex:1;min-width:140px;opacity:.8">${t[1]}</span><button data-f="${i}">${m?"표시 해제":"표시하기"}</button></div>`}).join("")}</div>
+ <div>${TY.map((t,i)=>{const m=fl.find(f=>f.t===i&&f.u===me&&(f.n||"")===myName);return`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;background:color-mix(in srgb,var(--c${i}) 22%,var(--bg));border:2px solid ${m?`var(--c${i})`:"transparent"}"><b>${EM[i]}${t[0]}</b><span style="flex:1;min-width:140px;opacity:.8">${t[1]}</span><button data-f="${i}">${m?"표시 해제":"표시하기"}</button></div>`}).join("")}</div>
  ${TY.map((t,i)=>{const l=fl.filter(f=>f.t===i);return l.length?`<div class=tg style="background:var(--c${i})">${t[0]} ${l.length}명 표시</div>${l.map(f=>`<div class=mut>· ${esc(who(f))}${f.m?": "+esc(f.m):""}</div>`).join("")}`:""}).join("")}</div>`;
 }
 function cands(s,q){
@@ -150,7 +151,7 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  ${trial.length?`<div class=box><h2>내가 시도한 교환 <span class=mut>(내 화면에서만 보이며 저장되지 않음)</span></h2>${trial.map((t,i)=>`<div>${esc(nl(t.a))} ${t.ca}반 ↔ ${esc(nl(t.b))} ${t.cb}반 <button data-ut="${i}">취소</button> <button class=p data-rq="${i}">관리자에게 요청</button></div>`).join("")}<input id=rr placeholder="요청 사유 (선택)" style="width:100%;margin-top:6px"></div>`:""}
  ${ps.length?`<div class=box><h2>승인 대기 중인 교환 요청</h2>${ps.map(w=>`<div class=mut>· ${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 (${esc(who(w))})</div>`).join("")}</div>`:""}
  <div class=tabs>${Array.from({length:K},(_,i)=>i+1).map(k=>`<button class="${k===selA?"on":""}" data-a="${k}">${k}반(${dp(k)}) ${o[k].length?`<span class=err>⚠${o[k].length}</span>`:""}</button>`).join("")}</div>
- <div class=cols><div class=box><div class=mut>${selA}반 · ${ms.length}명 (남 ${ms.filter(x=>x.g==1).length} / 여 ${ms.filter(x=>x.g!=1).length})</div>${ms.map(x=>`<div class="row ${selS===x.id?"sel":""} ${cf.has(x.id)?"cf":""}" data-st="${x.id}" style="${bg(x.id)}">${esc(x.nm)} <span class=mut>${x.g==1?"남":"여"} ${x.d==="c"?"중":"일"} ${x.s}</span>${tagH(x.id)}${cf.has(x.id)?'<span class=tg style="background:var(--c2)">분리 충돌</span>':""}${A.moved[x.id]?`<span class=tg style="background:var(--sep)">교환됨 (${A.moved[x.id]}반→)</span>`:""}${trial.some(t=>t.a===x.id||t.b===x.id)?'<span class=tg style="background:var(--mut)">내 시도</span>':""}</div>`).join("")}</div>
+ <div class=cols><div class=box><div class=mut>${selA}반 · ${ms.length}명 (남 ${ms.filter(x=>x.g==1).length} / 여 ${ms.filter(x=>x.g!=1).length})</div>${ms.map(x=>`<div class="row ${selS===x.id?"sel":""} ${cf.has(x.id)?"cf":""}" data-st="${x.id}" style="${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${x.g==1?"남":"여"} ${x.d==="c"?"중":"일"} ${x.s}</span>${tagH(x.id)}${cf.has(x.id)?'<span class=tg style="background:var(--c2)">분리 충돌</span>':""}${A.moved[x.id]?`<span class=tg style="background:var(--sep)">교환됨 (${A.moved[x.id]}반→)</span>`:""}${trial.some(t=>t.a===x.id||t.b===x.id)?'<span class=tg style="background:var(--mut)">내 시도</span>':""}</div>`).join("")}</div>
  <div>${s?`<div class=box><h2>${esc(nl(s.id))} · ${a[s.id]}반 <span class=mut>${s.g==1?"남":"여"} ${s.d==="c"?"중":"일"} 성적 ${s.s}</span></h2>
  <div class=mut>같은 선택과목 학생 중 성적이 비슷하고 양쪽 반에 분리 대상이 생기지 않는 학생입니다. 같은 성별이 먼저 나옵니다. 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select></div>
  ${(()=>{const c=candsA(s,a,L);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(y=>`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${y.g==1?"남":"여"} · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})</span> ${tagH(y.id)}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
@@ -217,7 +218,7 @@ function resV(r){if(!r)return"";const L=r.L,N=Math.max(...L.map(x=>x.nc)),sep=S.
  <tr><th colspan=2>최소~최대<th>${rng(rows.map(r=>r.m.length))}<th>${rng(rows.map(r=>r.b))}<th>${rng(rows.map(r=>r.m.length-r.b))}<th>${rng(rows.map(r=>r.av),1)}${TI.map(i=>`<th>${rng(rows.map(r=>r.t[i]))}`).join("")}</tr></table></div>
  <div id=cd>${selCls?clsV(r,selCls):'<span class=mut>반을 클릭하면 학생 명단이 나옵니다.</span>'}</div></div>`}
 const rng=(a,f)=>{const n=Math.min(...a),m=Math.max(...a);return f?n.toFixed(1)+"~"+m.toFixed(1):n+"~"+m};
-function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map(x=>`<span class=row style="display:inline-flex;${bg(x.id)}">${esc(x.nm)} <span class=mut>${x.g==1?"남":"여"} ${x.d==="c"?"중":"일"} ${x.s}</span></span>`).join("")}
+function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map(x=>`<span class=row style="display:inline-flex;${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${x.g==1?"남":"여"} ${x.d==="c"?"중":"일"} ${x.s}</span></span>`).join("")}
 function bindAdmin(){
  bindAdmin2();
  const ag=$("#ag");if(ag)ag.onchange=()=>{window._ag=ag.value;cur=null;selCls=null;draw()};
