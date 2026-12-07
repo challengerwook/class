@@ -45,11 +45,11 @@ function mkDb(){return{collection:col=>({
 async function profs(ids){const{data}=await sb.from("profiles").select("id,name").in("id",ids),o={};(data||[]).forEach(r=>o[r.id]={name:r.name});return o}
 async function saveF({filename,data}){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove()}
 function authV(adm,m2){$("#app").innerHTML=`<div class=box style="max-width:380px;margin:40px auto"><h1>🏫 반편성 도우미</h1>${adm?'<div class=mut>관리자 로그인</div>':""}${m2?`<div class=ok>${esc(m2)}</div>`:""}<div id=am class=err></div>
- ${adm?"":`<input id=an placeholder="이름 (예: 홍길동)" value="${esc(localStorage.getItem("tname")||"")}" style="width:100%;margin-bottom:6px">`}
+ ${adm?"":`<input id=an autocomplete="off" name="teacher-display-name" placeholder="이름 (예: 홍길동)" value="${esc(localStorage.getItem("tname")||"")}" style="width:100%;margin-bottom:6px">`}
  <input id=ap type=password placeholder="${adm?"관리자":"선생님"} 비밀번호" style="width:100%;margin-bottom:6px"><button class=p id=ag2 style="width:100%">입장</button>
  ${adm?"":'<div class=mut style="margin-top:8px">이름은 특이사항·분리 학생을 등록할 때 누가 등록했는지 표시하는 데 쓰입니다.</div>'}</div>`;
  const go=async()=>{const pw=$("#ap").value,n=adm?"관리자":$("#an").value.trim();$("#am").textContent="";if(!n){$("#am").textContent="이름을 입력하세요.";return}if(!pw){$("#am").textContent="비밀번호를 입력하세요.";return}
-  const{error}=await sb.auth.signInWithPassword({email:adm?AEMAIL:TEMAIL,password:pw});if(error){$("#am").textContent="비밀번호가 맞지 않습니다.";return}
+  const{error}=await sb.auth.signInWithPassword({email:adm?AEMAIL:TEMAIL,password:pw});if(error){$("#am").textContent="로그인 실패: "+error.message;return}
   if(!adm)try{localStorage.setItem("tname",n.slice(0,20))}catch(e){}location.reload()};
  $("#ag2").onclick=go;$("#ap").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function init(){
