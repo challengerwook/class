@@ -171,6 +171,20 @@ function neisBox(g){if(!g)return"";const A=asgOf(g);
  <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 function swapBox(g){if(!g)return"";const A=asgOf(g),ps=W.filter(w=>w.g===g&&w.st==="p").sort((x,y)=>x.at-y.at);
  return`<div class=box><h2>교환 요청 (대기 ${ps.length}건)</h2>${ps.map(w=>{const ok=A&&A.a[w.a]===w.ca&&A.a[w.b]===w.cb;return`<div class=cand style="cursor:default">${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 <span class=mut>· ${esc(who(w))}${w.r?": "+esc(w.r):""}</span> ${ok?`<button class=p data-ap="${w.id}">승인</button>`:`<span class=err>이미 변경되어 승인 불가</span>`} <button data-rj="${w.id}">반려</button></div>`}).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}</div>`}
+function exportBox(){return`<div class=box><h2>등록 내용 내보내기</h2><button class=p id=xs>특이사항·분리 학생 엑셀 다운로드</button> <span class=mut>현재 특이사항 ${F.length}건 · 분리 학생 ${S.length}건</span><div class=mut>선생님들이 등록한 내용(유형·사유·메모·등록자)을 한 파일로 내려받습니다. 시트: 학생별 요약 / 특이사항 / 분리 학생</div></div>`}
+async function xlsxReg(){
+ const o=id=>byId(id)||{},k=(a,b)=>String(a.id).localeCompare(String(b.id)),sid=x=>String(x);
+ const info=id=>{const x=o(id);return[id,x.c??"",x.n??"",x.nm??""]};
+ const ids=[...new Set([...F.map(f=>f.sid),...S.flatMap(s=>[s.a,s.b])])].sort();
+ const sum=ids.map(id=>{const x=o(id),sp=[...new Set(S.filter(s=>s.a===id||s.b===id).map(s=>s.a===id?s.b:s.a))].map(p=>o(p).nm?`${o(p).nm}(${o(p).c}반 ${o(p).n}번)`:p);
+  return[...info(id),tys(id).map(i=>TY[i][0]).join(", "),sp.join(", ")]});
+ const fl=[...F].sort((a,b)=>sid(a.sid).localeCompare(sid(b.sid))||a.t-b.t).map(f=>[...info(f.sid),TY[f.t][0],who(f),f.m||""]);
+ const sp=[...S].sort((a,b)=>sid(a.a).localeCompare(sid(b.a))).map(s=>[...info(s.a),...info(s.b),s.r||"",who(s)]);
+ const wb=XLSX.utils.book_new(),add=(rows,n)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),n);
+ add([["학번","현재 반","번호","이름","특이사항","분리 학생"],...sum],"학생별 요약");
+ add([["학번","현재 반","번호","이름","유형","등록자","메모"],...fl],"특이사항");
+ add([["학생A 학번","반","번호","이름","학생B 학번","반","번호","이름","사유","등록자"],...sp],"분리 학생");
+ try{await dl.save({filename:"특이사항_분리학생_등록내역.xlsx",data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 function resetBox(){return`<div class=box><h2>데이터 초기화</h2>${rst?`<span class=err>선생님들이 등록한 분리 학생 ${S.length}건·특이사항 ${F.length}건이 모두 삭제됩니다. 되돌릴 수 없습니다.</span> <button class=p id=rs2 style="background:var(--c2);border-color:var(--c2)">정말 삭제</button> <button id=rs0>취소</button>`:`<button id=rs1>특이사항·분리 학생 등록 초기화</button>`}<div class=mut>명렬, 나이스 배정, 교환 내역은 유지됩니다.</div></div>`}
 function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forEach(x=>{byI[x.id]=x;byNB[x.nm+"|"+x.b.replace(/\D/g,"")]=x;byCN[x.nm+"|"+x.c+"|"+x.n]=x;(byN[x.nm]=byN[x.nm]||[]).push(x)});
  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""}),hi=rows.findIndex(r=>r.some(c=>String(c).includes("성명")||String(c).trim()==="이름"));if(hi<0)return;
@@ -182,6 +196,7 @@ function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forE
 function bindAdmin2(){const g=window._ag;
   const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}draw()};
  const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1)});for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);pn=null;draw()};
+ const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
  const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
  document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ap||b.dataset.rj,w=W.find(x=>x.id===id),{id:_,...d}=w;await put("swaps",id,{...d,st:b.dataset.ap?"a":"x",at:Date.now()})});
  const r1=$("#rs1");if(r1)r1.onclick=()=>{rst=true;draw()};const r0=$("#rs0");if(r0)r0.onclick=()=>{rst=false;draw()};
@@ -195,7 +210,7 @@ function adminV(){
  <div id=opts style="margin:8px 0">${optsV(g)}</div>
  <button class=p id=run>반 편성 실행 / 다시 편성</button> <span id=st class=mut></span>
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div>`}</div>
-${neisBox(g)}${swapBox(g)}${resetBox()}
+${neisBox(g)}${swapBox(g)}${exportBox()}${resetBox()}
  <div class=box><h2>명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
