@@ -33,7 +33,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--bd);paddi
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={};
+let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={};
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -64,7 +64,7 @@ async function init(){
  sub("rosters",d=>{R={};d.forEach(x=>{try{R[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  sub("sep",d=>{S=d.map(x=>({id:x.id,...x.data()}))});
  sub("flags",d=>{F=d.map(x=>({id:x.id,...x.data()}))});
- sub("neis",d=>{N={};d.forEach(x=>{try{N[x.id]=JSON.parse(x.data().json)}catch(e){}})});
+ sub("neis",d=>{N={};NL={};d.forEach(x=>{try{N[x.id]=JSON.parse(x.data().json)}catch(e){}try{const l=x.data().lang;NL[x.id]=l?JSON.parse(l):null}catch(e){}})});
  sub("swaps",d=>{W=d.map(x=>({id:x.id,...x.data()}))});
  sub("plans",d=>{P={};d.forEach(x=>{try{P[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  window.addEventListener("hashchange",()=>{selS=null;selA=1;view="reg";trial=[];sel=null;cls=null;pick.clear();draw()});
@@ -146,6 +146,16 @@ function bindGrade(){
 function bindC(s,q){document.querySelectorAll("[data-p]").forEach(c=>c.onclick=()=>{const p=c.dataset.p;pick.has(p)?pick.delete(p):pick.add(p);$("#res").innerHTML=cands(s,q.value);bindC(s,q);$("#pc").textContent=pick.size})}
 
 /* ---------- 나이스 배정 확인·교환 ---------- */
+const lgR=(Z,k)=>Z?(Z.j&&k>=Z.j[0]&&k<=Z.j[1]?"일":Z.c&&k>=Z.c[0]&&k<=Z.c[1]?"중":null):null;
+const lgOf=(g,k,m)=>lgR(NL[g],k)||(m.filter(x=>x.d==="c").length>m.length/2?"중":"일");
+function lgDef(g,as){const m={};(R[g]||[]).forEach(x=>{const k=as[x.id];if(!k)return;(m[k]=m[k]||{j:0,c:0})[x.d==="c"?"c":"j"]++});const J=[],C=[];Object.entries(m).forEach(([k,v])=>(v.c>v.j?C:J).push(+k));const r=a=>a.length?[Math.min(...a),Math.max(...a)]:["",""],j=r(J),c=r(C);return{jf:j[0],jt:j[1],cf:c[0],ct:c[1]}}
+const lgGet=()=>{const L=window._lg||{},n=v=>parseInt(v)||0,j=[n(L.jf),n(L.jt)],c=[n(L.cf),n(L.ct)];return{j:j[0]&&j[1]&&j[0]<=j[1]?j:null,c:c[0]&&c[1]&&c[0]<=c[1]?c:null}};
+function lgV(g){if(!window._lg||window._lgG!==g){const Z=NL[g];window._lg=Z?{jf:Z.j?Z.j[0]:"",jt:Z.j?Z.j[1]:"",cf:Z.c?Z.c[0]:"",ct:Z.c?Z.c[1]:""}:(pn&&!pn.err?lgDef(g,pn.as):{jf:"",jt:"",cf:"",ct:""});window._lgG=g}
+ const L=window._lg,z=lgGet(),inp=k=>`<input data-lg="${k}" id="lg${k}" type=number min=1 value="${esc(L[k])}" style="width:56px">`,has=pn&&!pn.err,n=has?Object.keys(pn.as).length:0;
+ let chk="";if(has&&n){const bad=Object.entries(pn.as).filter(([id,k])=>{const x=byId(id),l=lgR(z,k);return x&&l&&((l==="중")!==(x.d==="c"))}),out=[...new Set(Object.values(pn.as))].filter(k=>!lgR(z,k)).sort((a,b)=>a-b);
+  chk=(bad.length?`<div class=err>⚠ 범위와 명렬의 선택과목이 다른 학생 ${bad.length}명 (${esc(bad.slice(0,8).map(([id])=>nl(id)).join(", "))}${bad.length>8?" …":""}) — 범위를 확인하세요.</div>`:`<div class=ok>✔ 모든 학생이 범위와 명렬의 선택과목이 일치합니다.</div>`)+(out.length?`<div class=err>⚠ 범위에 포함되지 않은 반: ${out.join(", ")}반</div>`:"")}
+ return`<div class=sepbox style="margin:8px 0"><b>일본어반 · 중국어반 범위</b> <span class=mut>(새 반 번호 기준)</span><div style="margin:6px 0">일본어반 ${inp("jf")} ~ ${inp("jt")} 반 &nbsp; 중국어반 ${inp("cf")} ~ ${inp("ct")} 반</div>${chk}
+ ${has?(n?`<button class=p id=svn style="margin-top:6px">이 배정 저장</button>`:`<div class=err>매칭된 학생이 없어 저장할 수 없습니다.</div>`):`<button id=slg style="margin-top:6px">범위만 저장</button>`}</div>`}
 const nl=id=>{const x=byId(id);return x?`${x.nm}(${id})`:id};
 const SP=()=>{const m={};S.forEach(s=>{(m[s.a]=m[s.a]||new Set()).add(s.b);(m[s.b]=m[s.b]||new Set()).add(s.a)});return m};
 function asgOf(g){const base=N[g];if(!base)return null;const a={...base},moved={};W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;moved[w.a]=w.ca;moved[w.b]=w.cb}});return{a,moved}}
@@ -161,7 +171,7 @@ function recH(id,a){const fl=F.filter(f=>f.sid===id).sort((x,y)=>x.t-y.t),sp=S.f
  return`<div class=sepbox style="margin:6px 0"><h2>📝 기록된 내용</h2>${fl.map(f=>`<div style="margin:3px 0"><span class=tg style="background:var(--c${f.t})">${EM[f.t]}${TY[f.t][0]}</span> ${f.m?esc(f.m):'<span class=mut>메모 없음</span>'} <span class=mut>· 등록: ${esc(who(f))}</span></div>`).join("")}${sp.map(x=>{const p=x.a===id?x.b:x.a;return`<div style="margin:3px 0"><span class=tg style="background:var(--sep)">↔ 분리</span> <b>${esc(nl(p))}</b> <span class=mut>${a[p]?a[p]+"반":""}</span> · ${x.r?esc(x.r):'<span class=mut>사유 없음</span>'} <span class=mut>· 등록: ${esc(who(x))}</span></div>`}).join("")}</div>`}
 function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 아직 나이스 반배정 파일을 등록하지 않았습니다.</div>`;
  const k0="g"+g,L=R[k0].filter(x=>A.a[x.id]),a=withTrial(A.a),{o,cf}=issues(k0,a),K=Object.keys(o).length;if(selA>K)selA=1;
- const tot=Object.values(o).reduce((t,l)=>t+l.length,0),dp=k=>{const m=L.filter(x=>a[x.id]===k);return m.filter(x=>x.d==="c").length>m.length/2?"중":"일"};
+ const tot=Object.values(o).reduce((t,l)=>t+l.length,0),dp=k=>lgOf(k0,k,L.filter(x=>a[x.id]===k));
  const ms=L.filter(x=>a[x.id]===selA).sort((x,y)=>x.nm.localeCompare(y.nm,"ko")),s=selS&&a[selS]?byId(selS):null,ps=W.filter(w=>w.g===k0&&w.st==="p");
  const TYC=Array.from({length:K},(_,i)=>i+1).map(k=>{const m=L.filter(x=>a[x.id]===k);return{k,n:m.length,b:m.filter(x=>x.g==1).length,d:dp(k),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)}});
  const cbox=(()=>{const m=L.filter(x=>a[x.id]===selA).sort((x,y)=>x.nm.localeCompare(y.nm,"ko")),g=TI.map(i=>({i,l:m.filter(x=>tys(x.id).includes(i))})).filter(z=>z.l.length);
@@ -187,7 +197,7 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
 }
 function neisBox(g){if(!g)return"";const A=asgOf(g);
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건 <button id=xn>현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
- <input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div><button class=p id=svn>이 배정 저장</button>`):""}</div>
+ <input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 function swapBox(g){if(!g)return"";const A=asgOf(g),ps=W.filter(w=>w.g===g&&w.st==="p").sort((x,y)=>x.at-y.at);
  return`<div class=box><h2>교환 요청 (대기 ${ps.length}건)</h2>${ps.map(w=>{const ok=A&&A.a[w.a]===w.ca&&A.a[w.b]===w.cb;return`<div class=cand style="cursor:default">${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 <span class=mut>· ${esc(who(w))}${w.r?": "+esc(w.r):""}</span> ${ok?`<button class=p data-ap="${w.id}">승인</button>`:`<span class=err>이미 변경되어 승인 불가</span>`} <button data-rj="${w.id}">반려</button></div>`}).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}</div>`}
@@ -208,14 +218,19 @@ async function xlsxReg(){
 function resetBox(){return`<div class=box><h2>데이터 초기화</h2>${rst?`<span class=err>선생님들이 등록한 분리 학생 ${S.length}건·특이사항 ${F.length}건이 모두 삭제됩니다. 되돌릴 수 없습니다.</span> <button class=p id=rs2 style="background:var(--c2);border-color:var(--c2)">정말 삭제</button> <button id=rs0>취소</button>`:`<button id=rs1>특이사항·분리 학생 등록 초기화</button>`}<div class=mut>명렬, 나이스 배정, 교환 내역은 유지됩니다.</div></div>`}
 function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forEach(x=>{byI[x.id]=x;byNB[x.nm+"|"+x.b.replace(/\D/g,"")]=x;byCN[x.nm+"|"+x.c+"|"+x.n]=x;(byN[x.nm]=byN[x.nm]||[]).push(x)});
  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""}),hi=rows.findIndex(r=>r.some(c=>String(c).includes("성명")||String(c).trim()==="이름"));if(hi<0)return;
-  const H=rows[hi].map(h=>String(h).replace(/\s/g,"")),f=fn=>H.findIndex(fn),I={nm:f(h=>h.includes("성명")||h==="이름"),b:f(h=>h.includes("생년")),c:f(h=>h==="반명"||/^(현재|기존|이전).*반/.test(h)),n:f(h=>h==="번호"||/^(현재|기존|이전).*번호/.test(h)),k:f(h=>/배정|예상|새반|신반|편성/.test(h)&&h.includes("반")),id:f(h=>h==="학번")},sm=sn.match(/(\d+)\s*반/);
+  const R0=rows[hi],R1=rows[hi+1]||[],ni=R0.findIndex(c=>String(c).includes("성명")||String(c).trim()==="이름"),two=!String(R1[ni]??"").trim()&&R1.some(c=>/^(학년|반|번호|성별)$/.test(String(c).replace(/\s/g,"")));
+  let car="";const H=R0.map((h,j)=>{const a=String(h).replace(/\s/g,""),b=two?String(R1[j]??"").replace(/\s/g,""):"";if(a)car=a;return two&&b?(a||car)+b:a}),f=fn=>H.findIndex(fn),pc=f(h=>/^(현재|기존|이전).*반/.test(h)),pn2=f(h=>/^(현재|기존|이전).*번호/.test(h)),
+  I={nm:f(h=>h.includes("성명")||h==="이름"),b:f(h=>h.includes("생년")),c:pc>=0?pc:f(h=>h==="반명"),n:pn2>=0?pn2:f(h=>h==="번호"),k:f(h=>/배정|예상|새반|신반|편성/.test(h)&&h.includes("반")),id:f(h=>h==="학번")},sm=sn.match(/(\d+)\s*반/);
+  if(I.k<0&&pc>=0)I.k=f(h=>h==="반"||h==="반명");
   if(I.k<0&&!sm&&I.c>=0){I.k=I.c;I.c=-1;I.n=-1}if(I.k<0&&!sm)return;
-  rows.slice(hi+1).forEach(r=>{const v=String(r[I.nm]).trim();if(!v)return;const k=I.k>=0?parseInt(r[I.k]):+sm[1];if(!k)return;
+  rows.slice(hi+1+(two?1:0)).forEach(r=>{const v=String(r[I.nm]).trim();if(!v)return;const k=I.k>=0?parseInt(r[I.k]):+sm[1];if(!k)return;
    const x=(I.id>=0&&byI[String(r[I.id]).trim()])||(I.b>=0&&byNB[v+"|"+String(r[I.b]).replace(/\D/g,"")])||(I.c>=0&&I.n>=0&&byCN[v+"|"+parseInt(r[I.c])+"|"+parseInt(r[I.n])])||(byN[v]?.length===1?byN[v][0]:null);if(x)as[x.id]=k;else bad.push(v)})});
  return{as,bad,miss:L.length-Object.keys(as).length}}
 function bindAdmin2(){const g=window._ag;
-  const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}draw()};
- const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1)});for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);pn=null;draw()};
+  const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}if(pn&&!pn.err){window._lg=lgDef(g,pn.as);window._lgG=g}draw()};
+ const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:JSON.stringify(lgGet())});for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);pn=null;draw()};
+ document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
+ const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
  const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
  document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ap||b.dataset.rj,w=W.find(x=>x.id===id),{id:_,...d}=w;await put("swaps",id,{...d,st:b.dataset.ap?"a":"x",at:Date.now()})});
