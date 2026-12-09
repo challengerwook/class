@@ -34,7 +34,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.err{color:var(--c2)}.ok{color:va
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
+let DD=[],applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -52,6 +52,7 @@ function mkDb(){return{collection:col=>({
   const vis=()=>{if(document.visibilityState==="visible"&&Date.now()-last>60000)load()},iv=setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-last>600000)load()},60000);
   document.addEventListener("visibilitychange",vis);
   return()=>{clearInterval(iv);document.removeEventListener("visibilitychange",vis);sb.removeChannel(ch)}},
+ upsertMany:async rows=>{const{error}=await sb.from("docs").upsert(rows.map(r=>({col,id:r.id,data:r.data})));if(error)throw error},
  delMany:async ids=>{const{error}=await sb.from("docs").delete().eq("col",col).in("id",ids);if(error)throw error},
  doc:id=>({set:async d=>{const{error}=await sb.from("docs").upsert({col,id,data:d});if(error)throw error},delete:async()=>{const{error}=await sb.from("docs").delete().eq("col",col).eq("id",id);if(error)throw error}})})}}
 async function profs(ids){const{data}=await sb.from("profiles").select("id,name").in("id",ids),o={};(data||[]).forEach(r=>o[r.id]={name:r.name});return o}
@@ -77,6 +78,7 @@ async function init(){
  sub("sep",d=>{SS=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.a/10000))&&okG(Math.floor(+x.b/10000)))});
  sub("flags",d=>{FF=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.sid/10000)))});
  sub("neis",d=>{NN={};NNL={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{NN[x.id]=JSON.parse(x.data().json)}catch(e){}try{const l=x.data().lang;NNL[x.id]=l?JSON.parse(l):null}catch(e){}})});
+ if(isAdmin)sub("swapdraft",d=>{DD=d.map(x=>({id:x.id,...x.data()}))});
  sub("swaps",d=>{WW=d.map(x=>({id:x.id,...x.data()})).filter(w=>okG(+String(w.g).slice(1)))});
  sub("plans",d=>{PP={};PM={};d.forEach(x=>{try{PP[x.id]=JSON.parse(x.data().json)}catch(e){}try{const q=x.data();PM[x.id]={test:!!q.test,sc:q.sc?JSON.parse(q.sc):null}}catch(e){}})});
  window.addEventListener("hashchange",()=>{selS=null;selA=1;view="reg";trial=[];sel=null;cls=null;pick.clear();draw()});
@@ -174,6 +176,7 @@ function cands(s,q){
  const l=all().filter(x=>x.id!==s.id&&!ex.has(x.id)&&(x.nm.includes(q)||x.id.startsWith(q))).slice(0,30);
  return l.map(x=>`<div class="cand ${pick.has(x.id)?"pk":""}" data-p="${x.id}">${pick.has(x.id)?"✔ ":""}${x.id} · ${esc(lab(x))} <span class=mut>${sxl(x.g)} ${esc(x.b)}</span></div>`).join("")||`<div class=mut>검색 결과 없음</div>`;
 }
+async function putChunks(col,rows){try{for(let i=0;i<rows.length;i+=3){await db.collection(col).upsertMany(rows.slice(i,i+3));if(i+3<rows.length)await new Promise(r=>setTimeout(r,800))}}catch(e){msg="저장 실패: "+(e.message||e.code);draw()}}
 async function put(col,id,data){try{await db.collection(col).doc(id).set(data)}catch(e){msg="저장 실패: "+(e.message||e.code);draw()}}
 async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e){msg="삭제 실패: "+(e.message||e.code);draw()}}
 function bindGrade(){
@@ -229,6 +232,7 @@ function issues(g,a){const L=R[g].filter(x=>a[x.id]),K=Math.max(...L.map(x=>a[x.
  {const avO=L.filter(x=>othF(x.id)).length/K;for(let k=1;k<=K;k++){const c=L.filter(x=>a[x.id]===k&&othF(x.id)).length;if(c>Math.ceil(avO)){const t3=`기타 특이사항 합계 많음 (축구부·육상부 제외): ${c}명 (반 평균 ${avO.toFixed(1)}명)`;o[k].push(t3);X[k].ot=t3}}}
  return{o,cf,gx,X}}
 const YC=["#2563eb","#d97706","#db2777","#0d9488","#7c3aed","#65a30d","#dc2626","#0891b2","#ea580c","#4f46e5","#a16207","#be185d"],yc=c=>YC[((+c-1)%12+12)%12];
+const fmtW=t=>{const i=t.indexOf("👉");return i<0?esc(t):esc(t.slice(0,i).trim())+"<br>"+esc(t.slice(i))};
 const catSet=(g,a)=>{const r=new Set();Object.entries(issues(g,a).o).forEach(([k,l])=>l.forEach(t=>r.add(k+"반 "+t.split(":")[0].replace(/\(.*?\)/g,"").trim())));return r};
 function candsA(s,a,L,g){const sp=SP(),ca=a[s.id],g1=gOf(s.id)===1,D=L.filter(x=>g1||x.d===s.d),mu=D.reduce((t,x)=>t+x.s,0)/D.length,sd=Math.sqrt(D.reduce((t,x)=>t+(x.s-mu)**2,0)/D.length)||1;
  const okIn=(x,k,lv)=>![...(sp[x.id]||[])].some(p=>a[p]===k&&p!==lv),base=catSet(g,a);
@@ -251,14 +255,14 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
   return`<div class=box><h2>${selA}반 특이사항</h2>${h||'<div class=mut>이 반에는 특이사항으로 표시된 학생이 없습니다.</div>'}</div>`})();
  const yf=new Set(X[selA].yr.map(z=>z.c)),yb=c=>yf.has(c)?`<span style="border-radius:4px;padding:0 5px;color:var(--fg);background:color-mix(in srgb,${yc(c)} 38%,transparent)">작년 ${c}반</span>`:`작년 ${c}반`;
  return`${legend()}<div class=box><button class=p id=wb>⚠ 반별 확인 사항 ${tot}건 보기</button> <span class=mut>분리 대상이 같은 반인 경우, 특이사항 학생이 평균보다 몰린 경우, 작년 같은 반 출신이 몰린 경우, 성별이 몰린 경우를 표시합니다. 교환으로 해소되면 사라집니다.</span><div style="margin-top:6px" class=mut>작년 같은 반 출신 몰림 기준: 반 평균보다 <select id=pg>${[1,2,3].map(v=>`<option value="${v}" ${v===pg?"selected":""}>${v}명 이상</option>`).join("")}</select> 많을 때</div><div style="margin-top:4px" class=mut>성별 몰림 기준: 같은 구분 평균 성비보다 <select id=gd>${[2,3,4,5].map(v=>`<option value="${v}" ${v===gd?"selected":""}>${v}명 이상</option>`).join("")}</select> 차이 날 때</div></div>${cbox}
- ${trial.length?`<div class=box><h2>내가 시도한 교환 <span class=mut>(내 화면에서만 보이며 저장되지 않음)</span></h2>${trial.map((t,i)=>`<div>${esc(nl(t.a))} ${t.ca}반 ↔ ${esc(nl(t.b))} ${t.cb}반 <button data-ut="${i}">취소</button> <button class=p data-rq="${i}">관리자에게 요청</button></div>`).join("")}<input id=rr placeholder="요청 사유 (선택)" style="width:100%;margin-top:6px"></div>`:""}
+ ${trial.length?`<div class=box><h2>내가 시도한 교환 <span class=mut>(내 화면에서만 보이며 저장되지 않음)</span></h2>${trial.map((t,i)=>`<div>${esc(nl(t.a))} ${t.ca}반 ↔ ${esc(nl(t.b))} ${t.cb}반 <button data-ut="${i}">취소</button> <button class=p data-rq="${i}">관리자에게 요청</button></div>`).join("")}<input id=rr placeholder="요청 사유 (선택)" style="width:100%;margin-top:6px">${trial.length>1?`<button class=p id=rqall style="margin-top:6px">전체 요청 (${trial.length}건)</button>`:""}</div>`:""}
  ${ps.length?`<div class=box><h2>승인 대기 중인 교환 요청</h2>${ps.map(w=>`<div class=mut>· ${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 (${esc(who(w))})</div>`).join("")}</div>`:""}
  <div class=tabs>${Array.from({length:K},(_,i)=>i+1).map(k=>`<button class="${k===selA?"on":""}" data-a="${k}">${k}반${nol?"":`(${dp(k)})`} ${o[k].length?`<span class=err>⚠${o[k].length}</span>`:""}</button>`).join("")}</div>
  <div class=cols><div class=box><div class=mut>${selA}반 · ${ms.length}명 (남 ${ms.filter(x=>x.g==1).length} / 여 ${ms.filter(x=>x.g==2).length})</div>${ms.map(x=>`<div class="row ${selS===x.id?"sel":""} ${cf.has(x.id)?"cf":""}" data-st="${x.id}" style="${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""} · ${yb(x.c)}</span>${tagH(x.id)}${cf.has(x.id)?'<span class=tg style="background:var(--c2)">분리 충돌</span>':""}${A.moved[x.id]?`<span class=tg style="background:var(--sep)">교환됨 (${A.moved[x.id]}반→)</span>`:""}${trial.some(t=>t.a===x.id||t.b===x.id)?'<span class=tg style="background:var(--mut)">내 시도</span>':""}</div>`).join("")}</div>
  <div>${s?`<div class=box><h2>${esc(nl(s.id))} · ${a[s.id]}반 <span class=mut>${sxl(s.g)} ${lgl(s)} ${s.s?`성적 ${s.s}`:""}</span></h2>${recH(s.id,a)}
  <div class=mut>${nol?"":"같은 선택과목 학생 중 "}성적이 비슷하고 분리 기록이 없고 양쪽 반에 분리 대상이 생기지 않는 학생입니다. 교환해도 새 확인 사항(반 몰림·성별 몰림 등)이 생기지 않는 학생이 먼저 나옵니다.${` 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select>`}</div>
  ${(()=>{const ck=[k0,s.id,band,pg,gd,ver,trial.map(t=>t.a+">"+t.b).join(",")].join("|");if(!CC||CC.k!==ck)CC={k:ck,v:candsA(s,a,L,k0)};const c=CC.v,fi=c.findIndex(z=>z.nw.length);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(({y,nw,rs},i)=>(i===fi?`<div class=err style="margin:10px 0 2px"><b>⚠ 아래는 교환하면 새로운 확인 사항이 생길 수 있는 학생입니다 (후순위)</b></div>`:"")+`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${sxl(y.g)}${s.s||y.s?` · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})`:""}</span> ${tagH(y.id)}${nw.length?`<div class=err style="font-size:12px">⚠ 새로 생김: ${nw.map(esc).join(", ")}${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`:`<div class=ok style="font-size:12px">✔ 새 확인 사항 없음${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
- ${showW?`<div class=modal><div style="max-width:920px"><h2>전체 반 상황 <span class=mut>(내 시도 반영)</span></h2><div class=sc><table><tr><th>반${nol?"":"<th>구분"}<th>인원<th>남<th>여${TY.map((t,i)=>`<th style="color:var(--c${i})">${EM[i]}${t[0]}`).join("")}<th title="축구부·육상부를 제외한 특이사항 학생 수(유형이 달라도 합산)">기타 합계<br><span class=mut>평균 ${avE.toFixed(1)}</span><th>확인</tr>${TYC.map(r=>`<tr data-gc="${r.k}" style="cursor:pointer"><td>${r.k}${nol?"":`<td>${r.d}`}<td>${r.n}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.b}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.n-r.b}${r.t.map((v,i)=>`<td${v?` style="background:color-mix(in srgb,var(--c${i}) 25%,transparent)"`:""}>${v||"·"}`).join("")}<td${r.e>Math.ceil(avE)?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.e||"·"}<td>${o[r.k].length?`<span class=err>⚠${o[r.k].length}</span>`:'<span class=ok>✔</span>'}</tr>`).join("")}</table></div><div class=mut style="margin:4px 0">반 행을 누르면 그 반으로 이동합니다.</div>${Object.entries(o).filter(e=>e[1].length).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b><ul style="margin:2px 0">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")||'<div class=ok style="margin:6px 0">모든 반 이상 없음</div>'}<button data-cw=1>닫기</button></div></div>`:""}`}
+ ${showW?`<div class=modal><div style="max-width:920px"><h2>전체 반 상황 <span class=mut>(내 시도 반영)</span></h2><div class=sc><table><tr><th>반${nol?"":"<th>구분"}<th>인원<th>남<th>여${TY.map((t,i)=>`<th style="color:var(--c${i})">${EM[i]}${t[0]}`).join("")}<th title="축구부·육상부를 제외한 특이사항 학생 수(유형이 달라도 합산)">기타 합계<br><span class=mut>평균 ${avE.toFixed(1)}</span><th>확인</tr>${TYC.map(r=>`<tr data-gc="${r.k}" style="cursor:pointer"><td>${r.k}${nol?"":`<td>${r.d}`}<td>${r.n}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.b}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.n-r.b}${r.t.map((v,i)=>`<td${v?` style="background:color-mix(in srgb,var(--c${i}) 25%,transparent)"`:""}>${v||"·"}`).join("")}<td${r.e>Math.ceil(avE)?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.e||"·"}<td>${o[r.k].length?`<span class=err>⚠${o[r.k].length}</span>`:'<span class=ok>✔</span>'}</tr>`).join("")}</table></div><div class=mut style="margin:4px 0">반 행을 누르면 그 반으로 이동합니다.</div>${Object.entries(o).filter(e=>e[1].length).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b><ul style="margin:2px 0">${l.map(t=>`<li>${fmtW(t)}</li>`).join("")}</ul></div>`).join("")||'<div class=ok style="margin:6px 0">모든 반 이상 없음</div>'}<button data-cw=1>닫기</button></div></div>`:""}`}
 function bindA(){const g=+location.hash[2],k0="g"+g;
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{selA=+b.dataset.a;selS=null;draw()});
  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{selS=b.dataset.st;draw()});
@@ -267,14 +271,43 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
  const wb=$("#wb");if(wb)wb.onclick=()=>{showW=true;draw()};const bd=$("#bd");if(bd)bd.onchange=()=>{band=+bd.value;draw()};const gds=$("#gd");if(gds)gds.onchange=()=>{gd=+gds.value;draw()};const pgs=$("#pg");if(pgs)pgs.onchange=()=>{pg=+pgs.value;draw()};
  document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const A=asgOf(k0),a=withTrial(A.a);trial.push({a:selS,b:b.dataset.x,ca:a[selS],cb:a[b.dataset.x]});selS=null;draw()});
  document.querySelectorAll("[data-ut]").forEach(b=>b.onclick=()=>{trial.splice(+b.dataset.ut,1);draw()});
- document.querySelectorAll("[data-rq]").forEach(b=>b.onclick=async()=>{const t=trial[+b.dataset.rq];trial.splice(+b.dataset.rq,1);await put("swaps","r"+Date.now()+Math.random().toString(36).slice(2,6),{g:k0,a:t.a,b:t.b,ca:t.ca,cb:t.cb,u:me,n:myName,r:($("#rr")?.value||"").trim().slice(0,300),st:"p",at:Date.now()});draw()});
+ document.querySelectorAll("[data-rq]").forEach(b=>b.onclick=async()=>{const t=trial[+b.dataset.rq];trial.splice(+b.dataset.rq,1);await put("swaps","r"+Date.now()+Math.random().toString(36).slice(2,6),{g:k0,a:t.a,b:t.b,ca:t.ca,cb:t.cb,u:me,n:myName,r:($("#rr")?.value||"").trim().slice(0,300),st:"p",at:Date.now(),rt:Date.now()});draw()});
+ const rqa=$("#rqall");if(rqa)rqa.onclick=async()=>{const list=[...trial],why=($("#rr")?.value||"").trim().slice(0,300),T=Date.now();trial=[];const rows=list.map((t,i)=>({id:"r"+(T+i)+Math.random().toString(36).slice(2,6),data:{g:k0,a:t.a,b:t.b,ca:t.ca,cb:t.cb,u:me,n:myName,r:why,st:"p",at:T+i,rt:T+i}}));await putChunks("swaps",rows);draw()};
 }
 function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건 <button id=xn>현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
  <input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
-function swapBox(g){if(!g)return"";const A=asgOf(g),ps=W.filter(w=>w.g===g&&w.st==="p").sort((x,y)=>x.at-y.at);
- return`<div class=box><h2>교환 요청 (대기 ${ps.length}건)</h2>${ps.map(w=>{const ok=A&&A.a[w.a]===w.ca&&A.a[w.b]===w.cb;return`<div class=cand style="cursor:default">${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반 <span class=mut>· ${esc(who(w))}${w.r?": "+esc(w.r):""}</span> ${ok?`<button class=p data-ap="${w.id}">승인</button>`:`<span class=err>이미 변경되어 승인 불가</span>`} <button data-rj="${w.id}">반려</button></div>`}).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}</div>`}
+const fT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const ord=w=>w.rt||w.at||0,byOrd=(x,y)=>ord(x)-ord(y)||String(x.id).localeCompare(String(y.id));
+const drMap=g=>{const m={};DD.forEach(d=>{if(d.g===g)m[d.id]=d.act});return m};
+const swBase=g=>N[g]||(testOn(g)?PP[g]:null);
+function vstate(g,upto,ex){const base=swBase(g);if(!base)return null;const a={...base},dr=drMap(g),ap=w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;return true}return false};
+ W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]!=="w").sort((x,y)=>x.at-y.at).forEach(ap);
+ W.filter(w=>w.g===g&&w.st==="p"&&(dr[w.id]==="a"||(ex&&ex.has(w.id)))&&byOrd(w,{rt:upto,id:""})<0).sort(byOrd).forEach(ap);return a}
+const swOk=(g,w,ex)=>{const a=vstate(g,ord(w),ex);return!!a&&a[w.a]===w.ca&&a[w.b]===w.cb};
+function swGroups(g){const m=new Map();W.filter(w=>w.g===g&&w.st==="p").sort(byOrd).forEach(w=>{const k=(w.u||"")+"|"+(w.n||"");if(!m.has(k))m.set(k,{name:who(w),items:[]});m.get(k).items.push(w)});return[...m.values()]}
+function casc(g,w){const S0=new Set([w.a,w.b]),out=[w];W.filter(x=>x.g===g&&x.st==="a"&&x.at>w.at&&x.id!==w.id).sort((p,q)=>p.at-q.at).forEach(x=>{if(S0.has(x.a)||S0.has(x.b)){S0.add(x.a);S0.add(x.b);out.push(x)}});return out}
+async function clearSw(g){for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);for(const d of DD.filter(d=>d.g===g))await del("swapdraft",d.id)}
+async function applyAll(g){if(applyingSw)return;const dr=drMap(g),base=swBase(g);if(!base)return;applyingSw=true;
+ try{const a={...base},ap=w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;return true}return false},dat=w=>{const{id:_,...d}=w;return d};
+  W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]!=="w").sort((x,y)=>x.at-y.at).forEach(ap);
+  const T=Date.now(),rows=[],done=[];let i=0,sk=0;
+  W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]==="w").sort((x,y)=>x.at-y.at).forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"p",at:ord(w),rt:ord(w)}});done.push(w.id)});
+  W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"x",at:T}});done.push(w.id)});
+  W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").sort(byOrd).forEach(w=>{done.push(w.id);if(ap(w))rows.push({id:w.id,data:{...dat(w),st:"a",at:T+i++,rt:ord(w)}});else sk++});
+  for(let j=0;j<rows.length;j+=3){await db.collection("swaps").upsertMany(rows.slice(j,j+3));msg=`교환 반영 중… ${Math.min(j+3,rows.length)}/${rows.length}건 (접속자 화면 부하를 줄이려고 천천히 반영합니다. 창을 닫지 마세요)`;draw();if(j+3<rows.length)await new Promise(r=>setTimeout(r,1000))}
+  for(let j=0;j<done.length;j+=50)await db.collection("swapdraft").delMany(done.slice(j,j+50));
+  msg=`교환 ${rows.length}건을 반영했습니다.${sk?` 순서가 맞지 않아 건너뛴 승인 ${sk}건은 승인 대기로 남아 있습니다.`:""}`}
+ catch(e){msg="교환 반영 중 오류: "+(e.message||e.code)}
+ applyingSw=false;draw()}
+function swapBox(g){if(!g)return"";const dr=drMap(g),gs=swGroups(g),ap=W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at),pn0=gs.reduce((t,z)=>t+z.items.length,0),
+ na=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").length,nx=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").length,nw=ap.filter(w=>dr[w.id]==="w").length,tot=na+nx+nw,
+ pr=w=>`${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반`;
+ return`<div class=box><h2>교환 요청 (대기 ${pn0}건 · 승인된 교환 ${ap.length}건)</h2>
+ <div class=sepbox style="margin:6px 0"><b>반영 대기: 승인 ${na}건 · 철회 ${nw}건 · 반려 ${nx}건</b>${tot?` <button class=p data-ar=1 style="margin-left:6px">교환 반영 (${tot}건)</button>`:""}<div class=mut style="color:inherit">승인·철회·반려는 '예정'으로만 저장되며, <b>교환 반영</b>을 누르기 전까지 선생님 화면은 바뀌지 않습니다.</div></div>
+ ${gs.map((z,gi)=>`<div style="margin:10px 0"><div><b>${esc(z.name)}</b> 선생님 · 요청 ${z.items.length}건 <button class=p data-sg="${gi}">이 선생님 요청 전체 승인</button></div>${z.items.map(w=>{const st=dr[w.id];return`<div class=cand style="cursor:default"><span class=mut>${fT(ord(w))}</span> ${pr(w)}${w.r?` <span class=mut>· ${esc(w.r)}</span>`:""} ${st==="a"?`<span class=tg style="background:var(--c1)">승인 예정</span> <button data-su="${w.id}">예정 취소</button>`:st==="x"?`<span class=tg style="background:var(--c2)">반려 예정</span> <button data-su="${w.id}">예정 취소</button>`:(swOk(g,w)?`<button class=p data-sa="${w.id}">승인</button>`:`<span class=err>지금은 승인 불가 (앞선 요청 미처리 또는 이미 변경됨)</span>`)+` <button data-sr="${w.id}">반려</button>`}</div>`}).join("")}</div>`).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}
+ ${ap.length?`<h2 style="margin-top:12px">승인된 교환 (반영됨) · 철회는 한 건씩</h2>${ap.map(w=>`<div class=cand style="cursor:default">${pr(w)} <span class=mut>· ${esc(who(w))}${w.r?": "+esc(w.r):""}</span> ${dr[w.id]==="w"?`<span class=tg style="background:var(--c4)">철회 예정</span> <button data-su="${w.id}">예정 취소</button>`:`<button data-sw="${w.id}">철회</button>`}</div>`).join("")}`:""}</div>`}
 function adminRegBox(g){const L=R[g]||[],cs=[...new Set(L.map(x=>x.c))].sort((a,b)=>a-b);if(!cs.length)return"";
  if(admC!=="sep"&&!cs.includes(admC))admC=cs[0];
  const hasRec=id=>tys(id).length||S.some(s=>s.a===id||s.b===id),cnt=c=>L.filter(x=>x.c===c&&hasRec(x.id)).length;
@@ -313,16 +346,22 @@ function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forE
  return{as,bad,miss:L.length-Object.keys(as).length}}
 function bindAdmin2(){const g=window._ag;
   const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}if(pn&&!pn.err){window._lg=lgDef(g,pn.as);window._lgG=g}draw()};
- const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify(lgGet())});for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);pn=null;draw()};
+ const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify(lgGet())});await clearSw(g);pn=null;draw()};
  document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
  const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
  document.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{admC=b.dataset.ac==="sep"?"sep":+b.dataset.ac;draw()});
  const fl=$("#fl");if(fl)fl.onchange=async()=>{const f=fl.files[0];if(!f)return;try{pl=parseLang(XLSX.read(await f.arrayBuffer(),{type:"array"}),RR[g]||[],+g.slice(1))}catch(e){pl={err:e.message}}draw()};
  const svl=$("#svl");if(svl)svl.onclick=async()=>{const m=pl.map;await put("rosters",g,{json:JSON.stringify((RR[g]||[]).map(x=>m[x.id]?{...x,d:m[x.id]}:x)),grade:+g.slice(1)});pl={done:true};cur=null;draw()};
- const dtp=$("#dtp");if(dtp)dtp.onclick=async()=>{await del("plans",g);for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);cur=null;draw()};
+ const dtp=$("#dtp");if(dtp)dtp.onclick=async()=>{await del("plans",g);await clearSw(g);cur=null;draw()};
  const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
- document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ap||b.dataset.rj,w=W.find(x=>x.id===id),{id:_,...d}=w;await put("swaps",id,{...d,st:b.dataset.ap?"a":"x",at:Date.now()})});
+ const wf=id=>W.find(x=>x.id===id);
+ document.querySelectorAll("[data-sa]").forEach(b=>b.onclick=async()=>{const w=wf(b.dataset.sa);if(!w)return;if(!swOk(g,w)){msg="지금은 승인할 수 없는 요청입니다.";draw();return}await put("swapdraft",w.id,{g,act:"a"})});
+ document.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>put("swapdraft",b.dataset.sr,{g,act:"x"}));
+ document.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>del("swapdraft",b.dataset.su));
+ document.querySelectorAll("[data-sw]").forEach(b=>b.onclick=async()=>{const w=wf(b.dataset.sw);if(!w)return;const l=casc(g,w);if(l.length>1&&!confirm(`이 교환을 철회하면 뒤에 이어지는 교환 ${l.length-1}건도 함께 철회됩니다.\n\n`+l.map(x=>"· "+nl(x.a)+" "+x.ca+"반 ↔ "+nl(x.b)+" "+x.cb+"반").join("\n")+"\n\n계속할까요?"))return;for(const x of l)await put("swapdraft",x.id,{g,act:"w"})});
+ document.querySelectorAll("[data-sg]").forEach(b=>b.onclick=async()=>{const z=swGroups(g)[+b.dataset.sg];if(!z)return;const dr=drMap(g),ex=new Set();let ok=0,no=0,sx=0;for(const w of z.items){if(dr[w.id]==="a")continue;if(dr[w.id]==="x"){sx++;continue}if(swOk(g,w,ex)){ex.add(w.id);await put("swapdraft",w.id,{g,act:"a"});ok++}else no++}msg=`${z.name} 선생님 요청 ${ok}건을 승인 예정으로 표시했습니다.${no?` 승인할 수 없는 ${no}건은 제외했습니다.`:""}${sx?` 반려 예정인 ${sx}건은 그대로 두었습니다.`:""}`;draw()});
+ const ar=$("[data-ar]");if(ar)ar.onclick=()=>applyAll(g);
  const r1=$("#rs1");if(r1)r1.onclick=()=>{rst=true;draw()};const r0=$("#rs0");if(r0)r0.onclick=()=>{rst=false;draw()};
  const r2=$("#rs2");if(r2)r2.onclick=async()=>{const jobs=[["sep",S.map(x=>x.id)],["flags",F.map(x=>x.id)]],tot=jobs.reduce((t,j)=>t+j[1].length,0);let done=0;rst=false;
   try{for(const[c,ids]of jobs)for(let i=0;i<ids.length;i+=3){await db.collection(c).delMany(ids.slice(i,i+3));done+=Math.min(3,ids.length-i);msg=`초기화 중… ${done}/${tot}건 (접속자 화면 부하를 줄이려고 천천히 지웁니다. 창을 닫지 마세요)`;draw();await new Promise(r=>setTimeout(r,1000))}
@@ -368,7 +407,7 @@ function randomPlan(L,nJ,nC){const as={};[[L.filter(x=>x.d!=="c"),nJ,0],[L.filte
 function runPlan(g){const{N,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?N:0),sc=genScores(R[g]),L0=R[g].map(x=>({...x,s:sc[x.id]})),as=randomPlan(L0,N-nC,nC),r=mk(g,as,L0);if(r){r.sc=sc;r.test=true}return r}
 async function doReg(g){const r=cur&&cur.g===g?cur:runPlan(g);if(!r){msg="편성에 실패했습니다.";draw();return}cur=r;const as={};r.L.forEach(x=>as[x.id]=x.nc);
  try{await db.collection("plans").doc(g).set({json:JSON.stringify(as),test:true,sc:JSON.stringify(r.sc)})}catch(e){msg="저장 실패: "+(e.message||e.code);draw();return}
- for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);if(NN[g])await del("neis",g);cfmReg=false;msg="";draw()}
+ await clearSw(g);if(NN[g])await del("neis",g);cfmReg=false;msg="";draw()}
 function mk(g,as,B){B=B||R[g];const L=B.map(x=>({...x,nc:as[x.id]})).filter(x=>x.nc);return L.length===B.length?{g,L,test:testOn(g)}:null}
 function resV(r){if(!r)return"";const ns=noSel(r.g);const L=r.L,N=Math.max(...L.map(x=>x.nc)),sep=S.filter(s=>{const a=L.find(x=>x.id===s.a),b=L.find(x=>x.id===s.b);return a&&b&&a.nc===b.nc});
  const rows=[];for(let k=1;k<=N;k++){const m=L.filter(x=>x.nc===k);rows.push({e:m.filter(x=>othF(x.id)).length,k,m,d:m[0]?.d==="c"?"중":"일",b:m.filter(x=>x.g==1).length,av:m.reduce((a,x)=>a+x.s,0)/(m.length||1),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)})}
