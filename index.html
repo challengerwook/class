@@ -34,7 +34,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.err{color:var(--c2)}.ok{color:va
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let DD=[],selW=new Set(),applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
+let DD=[],selW=new Set(),selP=new Set(),applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -300,17 +300,21 @@ async function applyAll(g){if(applyingSw)return;const dr=drMap(g),base=swBase(g)
   W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"x",at:T}});done.push(w.id)});
   W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").sort(byOrd).forEach(w=>{done.push(w.id);if(ap(w))rows.push({id:w.id,data:{...dat(w),st:"a",at:T+i++,rt:ord(w)}});else sk++});
   for(let j=0;j<rows.length;j+=3){await db.collection("swaps").upsertMany(rows.slice(j,j+3));msg=`교환 반영 중… ${Math.min(j+3,rows.length)}/${rows.length}건 (접속자 화면 부하를 줄이려고 천천히 반영합니다. 창을 닫지 마세요)`;draw();if(j+3<rows.length)await new Promise(r=>setTimeout(r,1000))}
-  DD=DD.filter(d=>!done.includes(d.id));ddSave();selW.clear();
+  DD=DD.filter(d=>!done.includes(d.id));ddSave();selW.clear();selP.clear();
   msg=`교환 ${rows.length}건을 반영했습니다.${sk?` 순서가 맞지 않아 건너뛴 승인 ${sk}건은 승인 대기로 남아 있습니다.`:""}`}
  catch(e){msg="교환 반영 중 오류: "+(e.message||e.code)}
  applyingSw=false;draw()}
-function swapBox(g){if(!g)return"";const dr=drMap(g),gs=swGroups(g),ap=W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at),pn0=gs.reduce((t,z)=>t+z.items.length,0),
- na=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").length,nx=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").length,nw=ap.filter(w=>dr[w.id]==="w").length,tot=na+nx+nw,
- pr=w=>`${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반`;
- return`<div class=box><h2>교환 요청 (대기 ${pn0}건 · 승인된 교환 ${ap.length}건)</h2>
+function apGroups(g){const m=new Map();W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{const k=(w.u||"")+"|"+(w.n||"");if(!m.has(k))m.set(k,{name:who(w),items:[]});m.get(k).items.push(w)});return[...m.values()]}
+const BB='style="padding:6px 14px;font-weight:600"',RB='style="padding:6px 14px;font-weight:600;background:var(--c2);border-color:var(--c2);color:#fff"';
+function swapBox(g){if(!g)return"";const dr=drMap(g),gs=swGroups(g),ag=apGroups(g),pn0=gs.reduce((t,z)=>t+z.items.length,0),apn=ag.reduce((t,z)=>t+z.items.length,0),
+ na=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").length,nx=W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").length,nw=W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]==="w").length,tot=na+nx+nw,
+ pr=w=>`${esc(nl(w.a))} ${w.ca}반 ↔ ${esc(nl(w.b))} ${w.cb}반`,
+ sb=(attr,id,on)=>`<button ${attr}="${id}" class="${on?"p":""}" style="min-width:90px;padding:6px 12px;font-weight:600">${on?"✔ 선택됨":"선택"}</button>`,
+ gh=(z,a1,a2,a3,ns,okName)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px"><b>${esc(z.name)}</b> 선생님 · ${z.items.length}건 <button ${a1}>${z.items.filter(w=>okName(w)).length&&z.items.filter(w=>okName(w)).every(w=>ns.has(w.id))?"전체 해제":"전체 선택"}</button><span style="flex:1"></span>${a2}${a3}</div>`;
+ return`<div class=box><h2>교환 요청 (대기 ${pn0}건 · 승인된 교환 ${apn}건)</h2>
  <div class=sepbox style="margin:6px 0"><b>반영 대기: 승인 ${na}건 · 철회 ${nw}건 · 반려 ${nx}건</b>${tot?` <button class=p data-ar=1 style="margin-left:6px">교환 반영 (${tot}건)</button>`:""}<div class=mut style="color:inherit">승인·철회·반려는 '예정'으로만 저장되며(이 브라우저에만 기록), <b>교환 반영</b>을 누르기 전까지 선생님 화면은 바뀌지 않습니다.</div></div>
- ${gs.map((z,gi)=>`<div style="margin:10px 0"><div><b>${esc(z.name)}</b> 선생님 · 요청 ${z.items.length}건 <button class=p data-sg="${gi}">이 선생님 요청 전체 승인</button></div>${z.items.map(w=>{const st=dr[w.id];return`<div class=cand style="cursor:default"><span class=mut>${fT(ord(w))}</span> ${pr(w)}${w.r?` <span class=mut>· ${esc(w.r)}</span>`:""} ${st==="a"?`<span class=tg style="background:var(--c1)">승인 예정</span> <button data-su="${w.id}">예정 취소</button>`:st==="x"?`<span class=tg style="background:var(--c2)">반려 예정</span> <button data-su="${w.id}">예정 취소</button>`:(swOk(g,w)?`<button class=p data-sa="${w.id}">승인</button>`:`<span class=err>지금은 승인 불가 (앞선 요청 미처리 또는 이미 변경됨)</span>`)+` <button data-sr="${w.id}">반려</button>`}</div>`}).join("")}</div>`).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}
- ${ap.length?(()=>{const el=ap.filter(w=>dr[w.id]!=="w"),ns=el.filter(w=>selW.has(w.id)).length;return`<h2 style="margin-top:12px">승인된 교환 (반영됨) · 체크해서 한꺼번에 철회</h2><div style="margin:4px 0"><label><input type=checkbox data-wcall ${el.length&&ns===el.length?"checked":""}> 전체 선택</label> <button data-swm ${ns?"":'style="opacity:.55"'}>선택한 ${ns}건 철회 예정으로 표시</button></div>${ap.map(w=>`<div class=cand style="cursor:default">${dr[w.id]==="w"?"":`<input type=checkbox data-wc="${w.id}" ${selW.has(w.id)?"checked":""}> `}${pr(w)} <span class=mut>· ${esc(who(w))}${w.r?": "+esc(w.r):""}</span> ${dr[w.id]==="w"?`<span class=tg style="background:var(--c4)">철회 예정</span> <button data-su="${w.id}">예정 취소</button>`:""}</div>`).join("")}`})():""}</div>`}
+ ${gs.map((z,gi)=>{const ns=z.items.filter(w=>selP.has(w.id)).length;return`<div style="margin:10px 0;padding:8px 10px;border:0.5px solid var(--bd);border-radius:8px">${gh(z,`data-pall="${gi}"`,`<button class=p data-pa="${gi}" ${BB}>승인 (${ns}건)</button>`,`<button data-px="${gi}" ${RB}>반려 (${ns}건)</button>`,selP,()=>true)}${z.items.map(w=>{const st=dr[w.id],on=selP.has(w.id);return`<div class="cand ${on?"pk":""}" style="cursor:default;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${sb("data-sel",w.id,on)}<span><span class=mut>${fT(ord(w))}</span> ${pr(w)}${w.r?` <span class=mut>· ${esc(w.r)}</span>`:""}</span> ${st==="a"?`<span class=tg style="background:var(--c1)">승인 예정</span> <button data-su="${w.id}">예정 취소</button>`:st==="x"?`<span class=tg style="background:var(--c2)">반려 예정</span> <button data-su="${w.id}">예정 취소</button>`:(swOk(g,w)?"":`<span class=err>지금은 승인 불가 (앞선 요청 미처리 또는 이미 변경됨)</span>`)}</div>`}).join("")}</div>`}).join("")||'<div class=mut>대기 중인 요청이 없습니다.</div>'}
+ ${ag.length?`<h2 style="margin-top:12px">승인된 교환 (반영됨)</h2>`+ag.map((z,gi)=>{const ns=z.items.filter(w=>dr[w.id]!=="w"&&selW.has(w.id)).length;return`<div style="margin:10px 0;padding:8px 10px;border:0.5px solid var(--bd);border-radius:8px">${gh(z,`data-wall="${gi}"`,`<button data-wm="${gi}" ${RB}>철회 (${ns}건)</button>`,"",selW,w=>dr[w.id]!=="w")}${z.items.map(w=>{const on=selW.has(w.id),wd=dr[w.id]==="w";return`<div class="cand ${on&&!wd?"pk":""}" style="cursor:default;display:flex;flex-wrap:wrap;align-items:center;gap:8px">${wd?"":sb("data-selw",w.id,on)}<span>${pr(w)}${w.r?` <span class=mut>· ${esc(w.r)}</span>`:""}</span> ${wd?`<span class=tg style="background:var(--c4)">철회 예정</span> <button data-su="${w.id}">예정 취소</button>`:""}</div>`}).join("")}</div>`}).join(""):""}</div>`}
 function adminRegBox(g){const L=R[g]||[],cs=[...new Set(L.map(x=>x.c))].sort((a,b)=>a-b);if(!cs.length)return"";
  if(admC!=="sep"&&!cs.includes(admC))admC=cs[0];
  const hasRec=id=>tys(id).length||S.some(s=>s.a===id||s.b===id),cnt=c=>L.filter(x=>x.c===c&&hasRec(x.id)).length;
@@ -358,17 +362,19 @@ function bindAdmin2(){const g=window._ag;
  const svl=$("#svl");if(svl)svl.onclick=async()=>{const m=pl.map;await put("rosters",g,{json:JSON.stringify((RR[g]||[]).map(x=>m[x.id]?{...x,d:m[x.id]}:x)),grade:+g.slice(1)});pl={done:true};cur=null;draw()};
  const dtp=$("#dtp");if(dtp)dtp.onclick=async()=>{await del("plans",g);await clearSw(g);cur=null;draw()};
  const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
- const wf=id=>W.find(x=>x.id===id);
- document.querySelectorAll("[data-sa]").forEach(b=>b.onclick=()=>{const w=wf(b.dataset.sa);if(!w)return;if(!swOk(g,w)){msg="지금은 승인할 수 없는 요청입니다.";draw();return}dset([[w.id,"a"]],g)});
- document.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>dset([[b.dataset.sr,"x"]],g));
+ const tgl=(set,id)=>set.has(id)?set.delete(id):set.add(id);
+ document.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{tgl(selP,b.dataset.sel);draw()});
+ document.querySelectorAll("[data-selw]").forEach(b=>b.onclick=()=>{tgl(selW,b.dataset.selw);draw()});
  document.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>dunset([b.dataset.su]));
- document.querySelectorAll("[data-wc]").forEach(c=>c.onchange=()=>{c.checked?selW.add(c.dataset.wc):selW.delete(c.dataset.wc);draw()});
- const wca=$("[data-wcall]");if(wca)wca.onchange=()=>{const el=W.filter(w=>w.g===g&&w.st==="a"&&drMap(g)[w.id]!=="w");if(wca.checked)el.forEach(w=>selW.add(w.id));else el.forEach(w=>selW.delete(w.id));draw()};
- const swm=$("[data-swm]");if(swm)swm.onclick=()=>{const dr=drMap(g),pick=W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]!=="w"&&selW.has(w.id)).sort((x,y)=>x.at-y.at);if(!pick.length){msg="철회할 교환을 먼저 체크하세요.";draw();return}
+ document.querySelectorAll("[data-pall]").forEach(b=>b.onclick=()=>{const z=swGroups(g)[+b.dataset.pall];if(!z)return;const all=z.items.every(w=>selP.has(w.id));z.items.forEach(w=>all?selP.delete(w.id):selP.add(w.id));draw()});
+ document.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>{const z=apGroups(g)[+b.dataset.wall];if(!z)return;const dr=drMap(g),el=z.items.filter(w=>dr[w.id]!=="w"),all=el.length&&el.every(w=>selW.has(w.id));el.forEach(w=>all?selW.delete(w.id):selW.add(w.id));draw()});
+ document.querySelectorAll("[data-pa],[data-px]").forEach(b=>b.onclick=()=>{const rej=b.dataset.px!==undefined,z=swGroups(g)[+(rej?b.dataset.px:b.dataset.pa)];if(!z)return;const pick=z.items.filter(w=>selP.has(w.id));if(!pick.length){msg="먼저 처리할 요청을 선택하세요.";draw();return}
+  const list=[],ex=new Set();let no=0;for(const w of pick){if(rej)list.push([w.id,"x"]);else if(swOk(g,w,ex)){ex.add(w.id);list.push([w.id,"a"])}else no++}
+  pick.forEach(w=>selP.delete(w.id));msg=rej?`${z.name} 선생님 요청 ${list.length}건을 반려 예정으로 표시했습니다.`:`${z.name} 선생님 요청 ${list.length}건을 승인 예정으로 표시했습니다.${no?` 순서상 승인할 수 없는 ${no}건은 제외했습니다.`:""}`;dset(list,g)});
+ document.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{const z=apGroups(g)[+b.dataset.wm];if(!z)return;const dr=drMap(g),pick=z.items.filter(w=>dr[w.id]!=="w"&&selW.has(w.id));if(!pick.length){msg="철회할 교환을 먼저 선택하세요.";draw();return}
   const all=new Map();pick.forEach(w=>casc(g,w).forEach(x=>{if(dr[x.id]!=="w")all.set(x.id,x)}));const ex=[...all.values()].filter(x=>!selW.has(x.id));
   if(ex.length&&!confirm(`선택한 교환 뒤에 이어지는 교환 ${ex.length}건도 함께 철회됩니다.\n\n`+ex.map(x=>"· "+nl(x.a)+" "+x.ca+"반 ↔ "+nl(x.b)+" "+x.cb+"반").join("\n")+"\n\n계속할까요?"))return;
-  selW.clear();msg=`${all.size}건을 철회 예정으로 표시했습니다. 위의 교환 반영을 눌러야 선생님 화면에 적용됩니다.`;dset([...all.keys()].map(id=>[id,"w"]),g)};
- document.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>{const z=swGroups(g)[+b.dataset.sg];if(!z)return;const dr=drMap(g),ex=new Set(),list=[];let no=0,sx=0;for(const w of z.items){if(dr[w.id]==="a")continue;if(dr[w.id]==="x"){sx++;continue}if(swOk(g,w,ex)){ex.add(w.id);list.push([w.id,"a"])}else no++}msg=`${z.name} 선생님 요청 ${list.length}건을 승인 예정으로 표시했습니다.${no?` 승인할 수 없는 ${no}건은 제외했습니다.`:""}${sx?` 반려 예정인 ${sx}건은 그대로 두었습니다.`:""}`;dset(list,g)});
+  all.forEach((_,id)=>selW.delete(id));msg=`${all.size}건을 철회 예정으로 표시했습니다. 위의 교환 반영을 눌러야 선생님 화면에 적용됩니다.`;dset([...all.keys()].map(id=>[id,"w"]),g)});
  const ar=$("[data-ar]");if(ar)ar.onclick=()=>applyAll(g);
  const r1=$("#rs1");if(r1)r1.onclick=()=>{rst=true;draw()};const r0=$("#rs0");if(r0)r0.onclick=()=>{rst=false;draw()};
  const r2=$("#rs2");if(r2)r2.onclick=async()=>{const jobs=[["sep",S.map(x=>x.id)],["flags",F.map(x=>x.id)]],tot=jobs.reduce((t,j)=>t+j[1].length,0);let done=0;rst=false;
