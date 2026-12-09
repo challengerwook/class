@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.err{color:var(--c2)}.ok{color:va
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={};
+let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -283,9 +283,10 @@ function adminV(){
  return`<a href="#">← 처음</a><h1>관리자 · ${n}학년</h1>
  <div class=tabs>${[1,2].map(k=>`<button class="${k===n?"on":""}" data-ag="g${k}">${k}학년</button>`).join("")}</div>
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
- ${has?`${langBox(g)}<div class=box><h2>자체 반 편성 (테스트·연습용)</h2>${testOn(g)?`<div class=sepbox><b>🧪 테스트용 반편성이 선생님들에게 공개 중입니다.</b><div class=mut style="color:inherit">선생님 화면에 "테스트용" 안내가 표시됩니다. 아래 나이스 반배정 파일을 저장하면 안내가 모두 사라집니다. <button id=dtp>테스트 반편성 내리기</button></div></div>`:`<div class=mut>저장하면 선생님들에게 테스트용 반편성으로 공개되고, 기준성적은 랜덤으로 생성됩니다. (나이스 파일 등록 전까지)</div>`}
+ ${has?`${langBox(g)}<div class=box><h2>자체 반 편성 (테스트·연습용)</h2>${testOn(g)?`<div class=sepbox><b>🧪 테스트용 반편성이 선생님들에게 공개 중입니다.</b><div class=mut style="color:inherit">선생님 화면에 "테스트용" 안내가 표시됩니다. 아래 나이스 반배정 파일을 저장하면 안내가 모두 사라집니다. <button id=dtp>테스트 반편성 내리기</button></div></div>`:`<div class=mut>${NN[g]?"⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있어, 선생님 화면에는 나이스 배정이 보이고 테스트 표시도 없습니다. ":""}<b>🧪 연습용 반배정 등록하기</b>를 누르면 지금 편성 결과(없으면 새로 편성)가 선생님들에게 테스트용으로 공개되고, 기준성적은 랜덤으로 들어갑니다. 나이스 파일을 등록하면 해제됩니다.</div>`}
  <div id=opts style="margin:8px 0">${optsV(g)}</div>
- <button class=p id=run>반 편성 실행 / 다시 편성</button> <span id=st class=mut></span>
+ <button id=run>반 편성 실행 / 다시 편성</button> <button class=p id=reg style="background:var(--c4);border-color:var(--c4);font-size:15px;padding:6px 14px">🧪 연습용 반배정 등록하기</button> <span id=st class=mut></span>
+ ${cfmReg?`<div class=sepbox style="margin-top:8px"><b class=err>⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있습니다.</b><div>연습용으로 등록하면 나이스 배정과 교환 내역이 삭제되고, 선생님 화면이 연습용(테스트) 배정으로 바뀝니다.</div><button class=p id=reg2>그래도 연습용으로 등록</button> <button id=reg0>취소</button></div>`:""}
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}${swapBox(g)}${exportBox()}${resetBox()}`:`<div class=box>${n}학년 명렬이 아직 등록되지 않았습니다. 아래에서 먼저 ${n}학년 명렬을 등록하세요.</div>`}
  <div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
@@ -313,12 +314,16 @@ function optsV(g){const{N,j,c}=cntOf(g);if(noSel(g))return`<div class=mut>1학�
  const r=Math.round(N*c/(j+c)),o=[];for(let k=Math.max(1,r-1);k<=Math.min(N-1,r+1);k++)o.push(k);
  window._nc=window._nc&&o.includes(window._nc)?window._nc:r;
  return`일본어 ${j}명 · 중국어 ${c}명 (총 ${N}반). 중국어반 개수를 선택:`+o.map(k=>`<label style="display:block;margin:2px 0"><input type=radio name=nc value="${k}" ${k===window._nc?"checked":""}> 일본어반 ${N-k}개 (반당 평균 ${(j/(N-k)).toFixed(1)}명) · 중국어반 ${k}개 (반당 평균 ${(c/k).toFixed(1)}명) ${k===r?"<b class=ok>← 비율상 추천</b>":""}</label>`).join("")}
+function runPlan(g){const{N,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?N:0),sc=genScores(R[g]),L0=R[g].map(x=>({...x,s:sc[x.id]})),as=plan(L0,N-nC,nC),r=mk(g,as,L0);if(r){r.sc=sc;r.test=true}return r}
+async function doReg(g){const r=cur&&cur.g===g?cur:runPlan(g);if(!r){msg="편성에 실패했습니다.";draw();return}cur=r;const as={};r.L.forEach(x=>as[x.id]=x.nc);
+ try{await db.collection("plans").doc(g).set({json:JSON.stringify(as),test:true,sc:JSON.stringify(r.sc)})}catch(e){msg="저장 실패: "+(e.message||e.code);draw();return}
+ for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);if(NN[g])await del("neis",g);cfmReg=false;msg="";draw()}
 function mk(g,as,B){B=B||R[g];const L=B.map(x=>({...x,nc:as[x.id]})).filter(x=>x.nc);return L.length===B.length?{g,L,test:testOn(g)}:null}
 function resV(r){if(!r)return"";const L=r.L,N=Math.max(...L.map(x=>x.nc)),sep=S.filter(s=>{const a=L.find(x=>x.id===s.a),b=L.find(x=>x.id===s.b);return a&&b&&a.nc===b.nc});
  const rows=[];for(let k=1;k<=N;k++){const m=L.filter(x=>x.nc===k);rows.push({k,m,d:m[0]?.d==="c"?"중":"일",b:m.filter(x=>x.g==1).length,av:m.reduce((a,x)=>a+x.s,0)/(m.length||1),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)})}
  const mx=i=>Math.max(...rows.map(r=>r.t[i]),1);
  return`<div style="margin-top:10px"><b class="${new Set(sep.map(s=>s.a+s.b)).size?"err":"ok"}">같은 반에 배정된 분리 학생 쌍: ${new Set(sep.map(s=>s.a+s.b)).size}건</b>
- ${r.test?`<div class=mut>🧪 기준성적은 랜덤으로 만든 값입니다. 저장하면 선생님들에게 <b>테스트용</b>으로 공개됩니다.</div>`:""}<div>${r===cur?`<button id=sv>${r.test?"이 결과 저장 (테스트용으로 공개)":"이 결과 저장"}</button> `:""}<button id=xl>엑셀 다운로드</button></div>
+ ${r===cur?`<div class=mut>🧪 기준성적은 랜덤으로 만든 값입니다. 위의 <b>연습용 반배정 등록하기</b>를 누르면 선생님들에게 공개됩니다.</div>`:""}<div><button id=xl>엑셀 다운로드</button></div>
  <div class=sc><table><tr><th>반${noSel(r.g)?"":"<th>구분"}<th>인원<th>남<th>여<th>평균성적${TY.map((t,i)=>`<th style="color:var(--c${i})">${t[0]}`).join("")}</tr>
  ${rows.map(r=>`<tr data-k="${r.k}" style="cursor:pointer"><td>${r.k}${noSel(r.g)?"":`<td>${r.d}`}<td>${r.m.length}<td>${r.b}<td>${r.m.length-r.b}<td>${r.av.toFixed(1)}${r.t.map((v,i)=>`<td style="background:color-mix(in srgb,var(--c${i}) ${Math.round(v/mx(i)*40)}%,transparent)">${v}`).join("")}</tr>`).join("")}
  <tr><th colspan=${noSel(r.g)?1:2}>최소~최대<th>${rng(rows.map(r=>r.m.length))}<th>${rng(rows.map(r=>r.b))}<th>${rng(rows.map(r=>r.m.length-r.b))}<th>${rng(rows.map(r=>r.av),1)}${TI.map(i=>`<th>${rng(rows.map(r=>r.t[i]))}`).join("")}</tr></table></div>
@@ -327,12 +332,12 @@ const rng=(a,f)=>{const n=Math.min(...a),m=Math.max(...a);return f?n.toFixed(1)+
 function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map(x=>`<span class=row style="display:inline-flex;${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""}</span></span>`).join("")}
 function bindAdmin(){
  bindAdmin2();
- document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;rst=false;draw()});
+ document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;cfmReg=false;rst=false;draw()});
  document.querySelectorAll("[name=nc]").forEach(r=>r.onchange=()=>window._nc=+r.value);
- const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{const g=window._ag,{N,j,c}=cntOf(g);
-  const nC=(j&&c)?window._nc:(c?N:0),rnd=!NN[g],sc=rnd?genScores(R[g]):null,L0=rnd?R[g].map(x=>({...x,s:sc[x.id]})):R[g],as=plan(L0,N-nC,nC);cur=mk(g,as,L0);if(cur){cur.sc=sc;cur.test=rnd}selCls=null;draw()},30)};
+ const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
- const sv=$("#sv");if(sv)sv.onclick=async()=>{if(!cur)return;const as={};cur.L.forEach(x=>as[x.id]=x.nc);const d={json:JSON.stringify(as)};if(cur.test){d.test=true;d.sc=JSON.stringify(cur.sc)}await put("plans",cur.g,d);if(cur.test)for(const w of W.filter(w=>w.g===cur.g))await del("swaps",w.id);msg="";sv.textContent="저장됨 ✔"};
+ const rg=$("#reg");if(rg)rg.onclick=()=>{if(NN[window._ag]){cfmReg=true;draw()}else doReg(window._ag)};
+ const rg2=$("#reg2");if(rg2)rg2.onclick=()=>doReg(window._ag);const rg0=$("#reg0");if(rg0)rg0.onclick=()=>{cfmReg=false;draw()};
  const xl=$("#xl");if(xl)xl.onclick=()=>xlsx(cur||mk(window._ag,P[window._ag]));
  const fi=$("#fi");if(fi)fi.onchange=async()=>{const f=fi.files[0];if(!f)return;try{pend=parse(XLSX.read(await f.arrayBuffer(),{type:"array"}),+window._ag.slice(1))}catch(e){pend={err:e.message}}draw()};
  const sr=$("#svr");if(sr)sr.onclick=async()=>{for(const [g,l] of Object.entries(pend.by)){await put("rosters","g"+g,{json:JSON.stringify(l),grade:+g});delete PP["g"+g]}pend=null;cur=null;draw()};
