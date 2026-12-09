@@ -36,9 +36,9 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>
 let N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={};
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
-const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",T1EMAIL="teacher1@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
-/* 선생님 계정별 볼 수 있는 학년: TEMAIL=2학년, T1EMAIL=1학년 (목록에 없는 계정은 전체) */
-const TG={[TEMAIL]:[2],[T1EMAIL]:[1]};let GR=null;const okG=g=>!GR||GR.includes(g);
+const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
+/* 선생님 계정별 볼 수 있는 학년 (목록에 없는 계정은 전체 학년). 예: {[TEMAIL]:[2]} 로 하면 2학년만 */
+const TG={};let GR=null;const okG=g=>!GR||GR.includes(g);
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let myName="";const who=x=>(x&&x.n)||"선생님",own=x=>isAdmin||(x.u===me&&(x.n||"")===myName),slug=()=>encodeURIComponent(myName).replace(/%/g,"");
 function mkDb(){return{collection:col=>({
  onSnapshot(next,err){let t;const load=async()=>{const{data,error}=await sb.from("docs").select("id,data").eq("col",col);if(error){err&&err(error);return}next({docs:data.map(r=>({id:r.id,data:()=>r.data}))})};
@@ -51,7 +51,7 @@ function authV(adm,m2){$("#app").innerHTML=`<div class=box style="max-width:380p
  <input id=ap type=password placeholder="${adm?"관리자":"선생님"} 비밀번호" style="width:100%;margin-bottom:6px"><button class=p id=ag2 style="width:100%">입장</button>
  ${adm?"":'<div class=mut style="margin-top:8px">이름은 특이사항·분리 학생을 등록할 때 누가 등록했는지 표시하는 데 쓰입니다.</div>'}</div>`;
  const go=async()=>{const pw=$("#ap").value,n=adm?"관리자":$("#an").value.trim();$("#am").textContent="";if(!n){$("#am").textContent="이름을 입력하세요.";return}if(!pw){$("#am").textContent="비밀번호를 입력하세요.";return}
-  let error;for(const em of adm?[AEMAIL]:[TEMAIL,T1EMAIL]){({error}=await sb.auth.signInWithPassword({email:em,password:pw}));if(!error)break}if(error){$("#am").textContent="로그인 실패: "+error.message;return}
+  let error;for(const em of adm?[AEMAIL]:[TEMAIL]){({error}=await sb.auth.signInWithPassword({email:em,password:pw}));if(!error)break}if(error){$("#am").textContent="로그인 실패: "+error.message;return}
   if(!adm)try{localStorage.setItem("tname",n.slice(0,20))}catch(e){}location.reload()};
  $("#ag2").onclick=go;$("#ap").onkeydown=e=>{if(e.key==="Enter")go()}}
 async function init(){
