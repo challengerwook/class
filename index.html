@@ -95,7 +95,9 @@ const genScores=L=>{const o={};L.forEach(x=>{let v=SCP[Math.random()*SCP.length|
 const tBanner=g=>testOn("g"+g)?`<div class=box style="border:2px solid var(--c4);background:color-mix(in srgb,var(--c4) 15%,var(--bg))"><b>🧪 테스트용 반편성입니다</b><div style="margin-top:2px">지금 보이는 반 배정은 연습·테스트를 위해 관리자가 자체 편성한 결과이며, 기준성적도 임의(랜덤)로 넣은 값입니다. 나이스 반배정 파일이 등록되면 이 안내가 사라지고 실제 배정으로 바뀝니다.</div></div>`:"";
 const tPopV=h=>`<div class=modal><div><h2>🧪 테스트용 반편성 안내</h2><p>현재 ${h.slice(1)}학년에 보이는 반 배정은 <b>실제 반배정이 아니라 연습·테스트용으로 자체 편성한 결과</b>입니다. 기준성적도 임의로 넣은 값입니다.</p><p>나이스 반배정 파일이 등록되면 이 안내는 사라지고 실제 배정으로 바뀝니다.</p><button class=p id=tk data-g="${h}" style="width:100%">확인했습니다</button></div></div>`;
 function scope(g){const k=g?"g"+g:null,ok=id=>!g||Math.floor(+id/10000)===g,pk=o=>{if(!k)return o;const r={};if(o[k]!==undefined)r[k]=o[k];return r};
- R={...pk(RR)};Object.keys(R).forEach(k=>{if(testOn(k)&&PM[k].sc){const c=PM[k].sc;R[k]=R[k].map(x=>({...x,s:c[x.id]??x.s}))}});F=FF.filter(f=>ok(f.sid));TYM=null;S=SS.filter(x=>ok(x.a)&&ok(x.b));W=WW.filter(w=>!k||w.g===k);N=pk(NN);NL=pk(NNL);P=pk(PP)}
+ R={...pk(RR)};Object.keys(R).forEach(k=>{if(testOn(k)&&PM[k].sc){const c=PM[k].sc;R[k]=R[k].map(x=>({...x,s:c[x.id]??x.s}))}});const adm=location.hash.slice(1)==="admin",vd=id=>adm||!NN["g"+Math.floor(+id/10000)]||NN["g"+Math.floor(+id/10000)][id]!==undefined;
+ if(!adm)Object.keys(R).forEach(k=>{if(NN[k])R[k]=R[k].filter(x=>NN[k][x.id]!==undefined)});
+ F=FF.filter(f=>ok(f.sid)&&vd(f.sid));TYM=null;S=SS.filter(x=>ok(x.a)&&ok(x.b)&&vd(x.a)&&vd(x.b));W=WW.filter(w=>!k||w.g===k);N=pk(NN);NL=pk(NNL);P=pk(PP)}
 const drawSoon=()=>{clearTimeout(dsT);dsT=setTimeout(draw,400)};
 function draw(){
  const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id&&a.type!=="file"){dirty=true;return}
@@ -120,7 +122,7 @@ function legend(){return`<div class=tabs>${TY.map((t,i)=>`<span class=tg style="
 function gradeV(g){const L=R["g"+g];if(!L)return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
  const lk=lockOn();return`${lk?"":'<a href="#">← 처음</a>'}<h1>${g}학년${view==="asg"&&testOn("g"+g)?' <span class=tg style="background:var(--c4)">테스트</span>':""}</h1><div class=tabs><button class="${view==="reg"?"on":""}" data-v="reg" ${lk?"disabled":""}>특이사항·분리 학생 등록</button><button class="${view==="memo"?"on":""}" data-v="memo">메모·사유 입력${pendN(g)?` (${pendN(g)})`:""}</button><button class="bt ${view==="asg"?"on":""}" data-v="asg" ${lk?"disabled":""}>반편성 결과 확인 및 교환</button></div>${view==="asg"?tBanner(g):""}`+(view==="asg"?asgV(g):view==="memo"?memoV(g):regV(g))}
 const gOf=id=>Math.floor(+id/10000),glab=x=>`${gOf(x.id)}학년 ${lab(x)}`;
-const rawIds=()=>new Set(Object.values(RR).flat().map(x=>x.id));
+const rawIds=()=>new Set(Object.entries(RR).flatMap(([k,l])=>l.filter(x=>!NN[k]||NN[k][x.id]!==undefined).map(x=>x.id)));
 const pendF=g=>{const ids=rawIds();return FF.filter(f=>(!g||gOf(f.sid)===g)&&!NOMEMO.includes(f.t)&&!String(f.m||"").trim()&&ids.has(f.sid)&&own(f)).sort((a,b)=>String(a.sid).localeCompare(String(b.sid))||a.t-b.t)};
 const pendS=g=>{const ids=rawIds();return SS.filter(x=>(!g||gOf(x.a)===g&&gOf(x.b)===g)&&!String(x.r||"").trim()&&ids.has(x.a)&&ids.has(x.b)&&own(x)).sort((p,q)=>String(p.a).localeCompare(String(q.a))||String(p.b).localeCompare(String(q.b)))};
 const doneF=g=>{const ids=rawIds();return FF.filter(f=>gOf(f.sid)===g&&(String(f.m||"").trim()||NOMEMO.includes(f.t))&&ids.has(f.sid)&&byId(f.sid)&&own(f)).sort((a,b)=>String(a.sid).localeCompare(String(b.sid))||a.t-b.t)};
