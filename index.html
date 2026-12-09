@@ -128,8 +128,9 @@ const doneS=g=>{const ids=rawIds();return SS.filter(x=>gOf(x.a)===g&&gOf(x.b)===
 const pendN=g=>pendF(g).length+pendS(g).length,lockOn=()=>!isAdmin&&pendN()>0;
 const pendG=()=>{const f=pendF()[0],x=pendS()[0];return f?gOf(f.sid):x?gOf(x.a):1};
 function nagV(){const a=pendF().length,b=pendS().length;return`<div class=modal><div><h2>⚠ 메모를 먼저 입력해 주세요</h2><p>메모(사유)가 비어 있는 항목이 <b>${a+b}건</b> 있습니다.${a?`<br>· 특이사항 메모 ${a}건`:""}${b?`<br>· 분리 사유 ${b}건`:""}</p><p>반이 배정되었을 때 <b>특이사항과 분리 사유를 한눈에 확인</b>하기 위해 꼭 필요한 정보입니다. 메모를 모두 입력하기 전에는 다른 메뉴로 이동할 수 없습니다.</p><button class=p id=nk style="width:100%">메모 입력하러 가기</button></div></div>`}
+const SV={};
 function memoV(g){const lf=pendF(g),ls=pendS(g),df=doneF(g),ds=doneS(g),np=lf.length+ls.length,nd=df.length+ds.length;let i=0;
- const row=(k,col,label,v,ph,dl)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;background:color-mix(in srgb,${col} 22%,var(--bg))">${label}<input id="mm${i++}" data-mk="${esc(k)}" value="${esc(v||"")}" maxlength=300 placeholder="${ph}" style="flex:1;min-width:160px"><button class=p data-ms="${esc(k)}">저장</button><button data-md="${esc(k)}" ${DC===k?'style="background:var(--c2);border-color:var(--c2);color:#fff"':""}>${DC===k?"정말 삭제":(dl||"삭제")}</button></div>`;
+ const row=(k,col,label,v,ph,dl)=>`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;background:color-mix(in srgb,${col} 22%,var(--bg))">${label}${SV[k]?`<span class=ok data-ok="${esc(k)}" style="font-weight:700">✔ 반영됨</span>`:""}<input id="mm${i++}" data-mk="${esc(k)}" value="${esc(v||"")}" maxlength=300 placeholder="${ph}" style="flex:1;min-width:160px"><button class=p data-ms="${esc(k)}">저장</button><button data-md="${esc(k)}" ${DC===k?'style="background:var(--c2);border-color:var(--c2);color:#fff"':""}>${DC===k?"정말 삭제":(dl||"삭제")}</button></div>`;
  const flab=f=>`<b>${esc(glab(byId(f.sid)))}</b><span class=tg style="background:var(--c${f.t})">${EM[f.t]}${TY[f.t][0]}</span>${isAdmin?`<span class=mut>${esc(who(f))}</span>`:""}`;
  const slab=x=>`<b>${esc(glab(byId(x.a)))} ↔ ${esc(glab(byId(x.b)))}</b><span class=tg style="background:var(--sep)">분리</span>${isAdmin?`<span class=mut>${esc(who(x))}</span>`:""}`;
  const tabs=`<div class=tabs><button class="${mtab==="pend"?"on":""}" data-mt="pend">메모 미작성 (${np})</button><button class="${mtab==="done"?"on":""}" data-mt="done">특이사항 수정·삭제 (${nd})</button></div>`;
@@ -145,9 +146,10 @@ function bindM(){
  const save=async k=>{const i=ip(k);if(!i)return;const v=i.value.trim().slice(0,k[0]==="f"?200:300),id=k.slice(2);
   const f0=k[0]==="f"?F.find(x=>x.id===id):null;
   if(!v&&!(f0&&NOMEMO.includes(f0.t))){i.style.borderColor="var(--c2)";i.placeholder="입력해야 저장됩니다";i.focus();return}
-  delete MD[k];
-  if(k[0]==="f"){const f=F.find(x=>x.id===id);if(f)await put("flags",id,{sid:f.sid,t:f.t,u:f.u,n:f.n,m:v})}
-  else{const x=S.find(y=>y.id===id);if(x)await put("sep",id,{a:x.a,b:x.b,u:x.u,n:x.n,r:v})}};
+  delete MD[k];let ok=false;
+  if(k[0]==="f"){const f=F.find(x=>x.id===id);if(f)ok=await put("flags",id,{sid:f.sid,t:f.t,u:f.u,n:f.n,m:v})}
+  else{const x=S.find(y=>y.id===id);if(x)ok=await put("sep",id,{a:x.a,b:x.b,u:x.u,n:x.n,r:v})}
+  if(ok){SV[k]=1;draw();setTimeout(()=>{delete SV[k];document.querySelectorAll("[data-ok]").forEach(e=>{if(e.dataset.ok===k)e.remove()})},2000)}};
  document.querySelectorAll("[data-mk]").forEach(i=>{i.oninput=()=>{MD[i.dataset.mk]=i.value;i.style.borderColor=""};i.onkeydown=e=>{if(e.key==="Enter"){const k=i.dataset.mk;i.blur();save(k)}}});
  document.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>save(b.dataset.ms));
  document.querySelectorAll("[data-md]").forEach(b=>b.onclick=async()=>{const k=b.dataset.md;if(DC!==k){DC=k;draw();return}DC=null;delete MD[k];await del(k[0]==="f"?"flags":"sep",k.slice(2))})}
@@ -178,7 +180,7 @@ function cands(s,q){
  return l.map(x=>`<div class="cand ${pick.has(x.id)?"pk":""}" data-p="${x.id}">${pick.has(x.id)?"✔ ":""}${x.id} · ${esc(lab(x))} <span class=mut>${sxl(x.g)} ${esc(x.b)}</span></div>`).join("")||`<div class=mut>검색 결과 없음</div>`;
 }
 async function putChunks(col,rows){try{for(let i=0;i<rows.length;i+=3){await db.collection(col).upsertMany(rows.slice(i,i+3));if(i+3<rows.length)await new Promise(r=>setTimeout(r,800))}}catch(e){msg="저장 실패: "+(e.message||e.code);draw()}}
-async function put(col,id,data){try{await db.collection(col).doc(id).set(data)}catch(e){msg="저장 실패: "+(e.message||e.code);draw()}}
+async function put(col,id,data){try{await db.collection(col).doc(id).set(data);return true}catch(e){msg="저장 실패: "+(e.message||e.code);draw();return false}}
 async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e){msg="삭제 실패: "+(e.message||e.code);draw()}}
 function bindGrade(){
  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;showW=view==="asg";draw()});if(view==="asg")return bindA();if(view==="memo")return bindM();
