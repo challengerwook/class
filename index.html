@@ -296,7 +296,7 @@ async function applyAll(g){if(applyingSw)return;const dr=drMap(g),base=swBase(g)
  try{const a={...base},ap=w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;return true}return false},dat=w=>{const{id:_,...d}=w;return d};
   W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]!=="w").sort((x,y)=>x.at-y.at).forEach(ap);
   const T=Date.now(),rows=[],done=[];let i=0,sk=0;
-  W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]==="w").sort((x,y)=>x.at-y.at).forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"p",at:ord(w),rt:ord(w)}});done.push(w.id)});
+  W.filter(w=>w.g===g&&w.st==="a"&&dr[w.id]==="w").sort((x,y)=>x.at-y.at).forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"x",at:T}});done.push(w.id)});
   W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="x").forEach(w=>{rows.push({id:w.id,data:{...dat(w),st:"x",at:T}});done.push(w.id)});
   W.filter(w=>w.g===g&&w.st==="p"&&dr[w.id]==="a").sort(byOrd).forEach(w=>{done.push(w.id);if(ap(w))rows.push({id:w.id,data:{...dat(w),st:"a",at:T+i++,rt:ord(w)}});else sk++});
   for(let j=0;j<rows.length;j+=3){await db.collection("swaps").upsertMany(rows.slice(j,j+3));msg=`교환 반영 중… ${Math.min(j+3,rows.length)}/${rows.length}건 (접속자 화면 부하를 줄이려고 천천히 반영합니다. 창을 닫지 마세요)`;draw();if(j+3<rows.length)await new Promise(r=>setTimeout(r,1000))}
