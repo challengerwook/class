@@ -26,6 +26,7 @@ input,select{background:var(--bg);color:var(--fg);border:1px solid var(--bd);bor
 .mut{color:var(--mut);font-size:12px}.sc{overflow-x:auto}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--bd);padding:3px 6px;text-align:center;white-space:nowrap}
 .cand{padding:4px 8px;border:1px solid var(--bd);border-radius:6px;margin:2px 0;cursor:pointer;background:var(--bg)}.cand.pk{border:2px solid var(--sep);font-weight:600}
+button.bt{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700;font-size:15px;padding:6px 14px}button.bt.on{outline:2px solid var(--fg);outline-offset:1px}
 button:disabled{opacity:.45;cursor:not-allowed}.err{color:var(--c2)}.ok{color:var(--c1)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}.modal>div{background:var(--bg);border:1px solid var(--bd);border-radius:10px;max-width:640px;width:100%;max-height:80vh;overflow:auto;padding:14px}.cf{border-color:var(--c2)!important;box-shadow:inset 3px 0 0 var(--c2)}
 </style></head><body><div id="app">불러오는 중…</div>
@@ -92,8 +93,8 @@ function draw(){
  let out=`<div style="text-align:right" class=mut>${esc(myName)} <button id=lo>로그아웃</button></div><div class="mut">${msg?`<span class=err>${esc(msg)}</span>`:""}</div>`;
  if(h==="admin")out+=isAdmin?adminV():`<div class=box>관리자만 볼 수 있습니다. 위의 로그아웃 후 관리자 주소(#admin)에서 관리자 비밀번호로 들어오세요.</div>`;
  else if(/^g\d$/.test(h))out+=gradeV(+h[1]);
- else out+=`<h1>🏫 반편성 도우미</h1><div class=box>학년을 선택하세요.<div class=tabs>${[1,2].filter(okG).map(g=>`<a href="#g${g}"><button>${g}학년${R["g"+g]?` (${R["g"+g].length}명)`:" (명렬 없음)"}${testOn("g"+g)?" 🧪테스트":""}</button></a>`).join("")}</div>${isAdmin?`<a href="#admin">관리자 페이지</a>`:""}</div>`;
- if(lockOn()&&!ack)out+=nagV();else if(/^g\d$/.test(h)&&testOn(h)&&!tAck[h])out+=tPopV(h);
+ else out+=`<h1>🏫 반편성 도우미</h1><div class=box>학년을 선택하세요.<div class=tabs>${[1,2].filter(okG).map(g=>`<a href="#g${g}"><button>${g}학년${R["g"+g]?` (${R["g"+g].length}명)`:" (명렬 없음)"}</button></a>`).join("")}</div>${isAdmin?`<a href="#admin">관리자 페이지</a>`:""}</div>`;
+ if(lockOn()&&!ack)out+=nagV();else if(/^g\d$/.test(h)&&view==="asg"&&testOn(h)&&!tAck[h])out+=tPopV(h);
  el.innerHTML=out;const tk=$("#tk");if(tk)tk.onclick=()=>{tAck[tk.dataset.g]=true;draw()};const nk=$("#nk");if(nk)nk.onclick=()=>{ack=true;view="memo";draw();window.scrollTo(0,0)};$("#lo").onclick=async()=>{await sb.auth.signOut();location.reload()};if(h==="admin")bindAdmin();else if(/^g\d$/.test(h))bindGrade();
 }
 /* ---------- 학년 페이지 ---------- */
@@ -104,7 +105,7 @@ const bg=id=>{const t=tys(id);if(!t.length)return"";const c=t.map(i=>`color-mix(
 const nSep=id=>new Set(S.filter(s=>s.a===id||s.b===id).map(s=>s.a===id?s.b:s.a)).size;
 function legend(){return`<div class=tabs>${TY.map((t,i)=>`<span class=tg style="background:var(--c${i})" title="${t[1]}">${EM[i]}${t[0]}</span>`).join("")}<span class=tg style="background:var(--sep)">↔ 분리 학생 있음</span></div>`}
 function gradeV(g){const L=R["g"+g];if(!L)return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
- const lk=lockOn();return`${lk?"":'<a href="#">← 처음</a>'}<h1>${g}학년${testOn("g"+g)?' <span class=tg style="background:var(--c4)">테스트</span>':""}</h1>${tBanner(g)}<div class=tabs><button class="${view==="reg"?"on":""}" data-v="reg" ${lk?"disabled":""}>특이사항·분리 학생 등록</button><button class="${view==="memo"?"on":""}" data-v="memo">메모·사유 입력${pendN(g)?` (${pendN(g)})`:""}</button><button class="${view==="asg"?"on":""}" data-v="asg" ${lk?"disabled":""}>배정 확인·교환</button></div>`+(view==="asg"?asgV(g):view==="memo"?memoV(g):regV(g))}
+ const lk=lockOn();return`${lk?"":'<a href="#">← 처음</a>'}<h1>${g}학년${view==="asg"&&testOn("g"+g)?' <span class=tg style="background:var(--c4)">테스트</span>':""}</h1><div class=tabs><button class="${view==="reg"?"on":""}" data-v="reg" ${lk?"disabled":""}>특이사항·분리 학생 등록</button><button class="${view==="memo"?"on":""}" data-v="memo">메모·사유 입력${pendN(g)?` (${pendN(g)})`:""}</button><button class="bt ${view==="asg"?"on":""}" data-v="asg" ${lk?"disabled":""}>반편성 결과 확인 및 교환</button></div>${view==="asg"?tBanner(g):""}`+(view==="asg"?asgV(g):view==="memo"?memoV(g):regV(g))}
 const gOf=id=>Math.floor(+id/10000),glab=x=>`${gOf(x.id)}학년 ${lab(x)}`;
 const rawIds=()=>new Set(Object.values(RR).flat().map(x=>x.id));
 const pendF=g=>{const ids=rawIds();return FF.filter(f=>(!g||gOf(f.sid)===g)&&!NOMEMO.includes(f.t)&&!String(f.m||"").trim()&&ids.has(f.sid)&&own(f)).sort((a,b)=>String(a.sid).localeCompare(String(b.sid))||a.t-b.t)};
@@ -205,9 +206,9 @@ function issues(g,a){const L=R[g].filter(x=>a[x.id]),K=Math.max(...L.map(x=>a[x.
   const av=L.filter(x=>tys(x.id).includes(i)).length/K;for(let k=1;k<=K;k++){const c=L.filter(x=>a[x.id]===k&&tys(x.id).includes(i)).length;if(c>Math.ceil(av))o[k].push(`${t[0]} 학생 몰림: ${c}명 (반 평균 ${av.toFixed(1)}명)`)}});
  {const avO=L.filter(x=>othF(x.id)).length/K;for(let k=1;k<=K;k++){const c=L.filter(x=>a[x.id]===k&&othF(x.id)).length;if(c>Math.ceil(avO))o[k].push(`기타 특이사항 합계 많음(축구부·육상부 제외): ${c}명 (반 평균 ${avO.toFixed(1)}명)`)}}
  return{o,cf}}
-function candsA(s,a,L){const sp=SP(),ca=a[s.id],D=L.filter(x=>x.d===s.d),mu=D.reduce((t,x)=>t+x.s,0)/D.length,sd=Math.sqrt(D.reduce((t,x)=>t+(x.s-mu)**2,0)/D.length)||1;
+function candsA(s,a,L){const sp=SP(),ca=a[s.id],D=L.filter(x=>gOf(s.id)===1||x.d===s.d),mu=D.reduce((t,x)=>t+x.s,0)/D.length,sd=Math.sqrt(D.reduce((t,x)=>t+(x.s-mu)**2,0)/D.length)||1;
  const okIn=(x,k,lv)=>![...(sp[x.id]||[])].some(p=>a[p]===k&&p!==lv);
- return L.filter(y=>a[y.id]!==ca&&y.d===s.d&&Math.abs(y.s-s.s)<=band*sd&&okIn(s,a[y.id],y.id)&&okIn(y,ca,s.id)).sort((p,q)=>(p.g===s.g?0:1)-(q.g===s.g?0:1)||Math.abs(p.s-s.s)-Math.abs(q.s-s.s))}
+ return L.filter(y=>a[y.id]!==ca&&(gOf(s.id)===1||y.d===s.d)&&Math.abs(y.s-s.s)<=band*sd&&okIn(s,a[y.id],y.id)&&okIn(y,ca,s.id)).sort((p,q)=>(p.g===s.g?0:1)-(q.g===s.g?0:1)||Math.abs(p.s-s.s)-Math.abs(q.s-s.s))}
 const tagH=id=>tys(id).map(i=>`<span class=tg style="background:var(--c${i})">${TY[i][0]}</span>`).join("");
 function recH(id,a){const fl=F.filter(f=>f.sid===id).sort((x,y)=>x.t-y.t),sp=S.filter(x=>x.a===id||x.b===id);if(!fl.length&&!sp.length)return"";
  return`<div class=sepbox style="margin:6px 0"><h2>📝 기록된 내용</h2>${fl.map(f=>`<div style="margin:3px 0"><span class=tg style="background:var(--c${f.t})">${EM[f.t]}${TY[f.t][0]}</span> ${f.m?esc(f.m):'<span class=mut>메모 없음</span>'} <span class=mut>· 등록: ${esc(who(f))}</span></div>`).join("")}${sp.map(x=>{const p=x.a===id?x.b:x.a;return`<div style="margin:3px 0"><span class=tg style="background:var(--sep)">↔ 분리</span> <b>${esc(nl(p))}</b> <span class=mut>${a[p]?a[p]+"반":""}</span> · ${x.r?esc(x.r):'<span class=mut>사유 없음</span>'} <span class=mut>· 등록: ${esc(who(x))}</span></div>`}).join("")}</div>`}
@@ -224,7 +225,7 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  <div class=tabs>${Array.from({length:K},(_,i)=>i+1).map(k=>`<button class="${k===selA?"on":""}" data-a="${k}">${k}반${nol?"":`(${dp(k)})`} ${o[k].length?`<span class=err>⚠${o[k].length}</span>`:""}</button>`).join("")}</div>
  <div class=cols><div class=box><div class=mut>${selA}반 · ${ms.length}명 (남 ${ms.filter(x=>x.g==1).length} / 여 ${ms.filter(x=>x.g==2).length})</div>${ms.map(x=>`<div class="row ${selS===x.id?"sel":""} ${cf.has(x.id)?"cf":""}" data-st="${x.id}" style="${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""} · 작년 ${x.c}반</span>${tagH(x.id)}${cf.has(x.id)?'<span class=tg style="background:var(--c2)">분리 충돌</span>':""}${A.moved[x.id]?`<span class=tg style="background:var(--sep)">교환됨 (${A.moved[x.id]}반→)</span>`:""}${trial.some(t=>t.a===x.id||t.b===x.id)?'<span class=tg style="background:var(--mut)">내 시도</span>':""}</div>`).join("")}</div>
  <div>${s?`<div class=box><h2>${esc(nl(s.id))} · ${a[s.id]}반 <span class=mut>${sxl(s.g)} ${lgl(s)} ${s.s?`성적 ${s.s}`:""}</span></h2>${recH(s.id,a)}
- <div class=mut>${nol?"":"같은 선택과목 학생 중 성적이 비슷하고 "}양쪽 반에 분리 대상이 생기지 않는 학생입니다. 같은 성별이 먼저 나옵니다.${nol?"":` 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select>`}</div>
+ <div class=mut>${nol?"":"같은 선택과목 학생 중 "}성적이 비슷하고 양쪽 반에 분리 대상이 생기지 않는 학생입니다. 같은 성별이 먼저 나옵니다.${` 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select>`}</div>
  ${(()=>{const c=candsA(s,a,L);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(y=>`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${sxl(y.g)}${s.s||y.s?` · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})`:""}</span> ${tagH(y.id)}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
  ${showW?`<div class=modal><div style="max-width:920px"><h2>전체 반 상황 <span class=mut>(내 시도 반영)</span></h2><div class=sc><table><tr><th>반${nol?"":"<th>구분"}<th>인원<th>남<th>여${TY.map((t,i)=>`<th style="color:var(--c${i})">${EM[i]}${t[0]}`).join("")}<th title="축구부·육상부를 제외한 특이사항 학생 수(유형이 달라도 합산)">기타 합계<br><span class=mut>평균 ${avE.toFixed(1)}</span><th>확인</tr>${TYC.map(r=>`<tr data-gc="${r.k}" style="cursor:pointer"><td>${r.k}${nol?"":`<td>${r.d}`}<td>${r.n}<td>${r.b}<td>${r.n-r.b}${r.t.map((v,i)=>`<td${v?` style="background:color-mix(in srgb,var(--c${i}) 25%,transparent)"`:""}>${v||"·"}`).join("")}<td${r.e>Math.ceil(avE)?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.e||"·"}<td>${o[r.k].length?`<span class=err>⚠${o[r.k].length}</span>`:'<span class=ok>✔</span>'}</tr>`).join("")}</table></div><div class=mut style="margin:4px 0">반 행을 누르면 그 반으로 이동합니다.</div>${Object.entries(o).filter(e=>e[1].length).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b><ul style="margin:2px 0">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")||'<div class=ok style="margin:6px 0">모든 반 이상 없음</div>'}<button data-cw=1>닫기</button></div></div>`:""}`}
 function bindA(){const g=+location.hash[2],k0="g"+g;
@@ -324,13 +325,13 @@ async function doReg(g){const r=cur&&cur.g===g?cur:runPlan(g);if(!r){msg="편성
  try{await db.collection("plans").doc(g).set({json:JSON.stringify(as),test:true,sc:JSON.stringify(r.sc)})}catch(e){msg="저장 실패: "+(e.message||e.code);draw();return}
  for(const w of W.filter(w=>w.g===g))await del("swaps",w.id);if(NN[g])await del("neis",g);cfmReg=false;msg="";draw()}
 function mk(g,as,B){B=B||R[g];const L=B.map(x=>({...x,nc:as[x.id]})).filter(x=>x.nc);return L.length===B.length?{g,L,test:testOn(g)}:null}
-function resV(r){if(!r)return"";const L=r.L,N=Math.max(...L.map(x=>x.nc)),sep=S.filter(s=>{const a=L.find(x=>x.id===s.a),b=L.find(x=>x.id===s.b);return a&&b&&a.nc===b.nc});
+function resV(r){if(!r)return"";const ns=noSel(r.g);const L=r.L,N=Math.max(...L.map(x=>x.nc)),sep=S.filter(s=>{const a=L.find(x=>x.id===s.a),b=L.find(x=>x.id===s.b);return a&&b&&a.nc===b.nc});
  const rows=[];for(let k=1;k<=N;k++){const m=L.filter(x=>x.nc===k);rows.push({e:m.filter(x=>othF(x.id)).length,k,m,d:m[0]?.d==="c"?"중":"일",b:m.filter(x=>x.g==1).length,av:m.reduce((a,x)=>a+x.s,0)/(m.length||1),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)})}
  const mx=i=>Math.max(...rows.map(r=>r.t[i]),1);
  return`<div style="margin-top:10px"><b class="${new Set(sep.map(s=>s.a+s.b)).size?"err":"ok"}">같은 반에 배정된 분리 학생 쌍: ${new Set(sep.map(s=>s.a+s.b)).size}건</b>
  ${r===cur?`<div class=mut>🧪 기준성적은 랜덤으로 만든 값입니다. 위의 <b>연습용 반배정 등록하기</b>를 누르면 선생님들에게 공개됩니다.</div>`:""}<div><button id=xl>엑셀 다운로드</button></div>
  <div class=sc><table><tr><th>반${noSel(r.g)?"":"<th>구분"}<th>인원<th>남<th>여<th>평균성적${TY.map((t,i)=>`<th style="color:var(--c${i})">${t[0]}`).join("")}<th>기타 합계</tr>
- ${rows.map(r=>`<tr data-k="${r.k}" style="cursor:pointer"><td>${r.k}${noSel(r.g)?"":`<td>${r.d}`}<td>${r.m.length}<td>${r.b}<td>${r.m.length-r.b}<td>${r.av.toFixed(1)}${r.t.map((v,i)=>`<td style="background:color-mix(in srgb,var(--c${i}) ${Math.round(v/mx(i)*40)}%,transparent)">${v}`).join("")}<td>${r.e}</tr>`).join("")}
+ ${rows.map(r=>`<tr data-k="${r.k}" style="cursor:pointer"><td>${r.k}${ns?"":`<td>${r.d}`}<td>${r.m.length}<td>${r.b}<td>${r.m.length-r.b}<td>${r.av.toFixed(1)}${r.t.map((v,i)=>`<td style="background:color-mix(in srgb,var(--c${i}) ${Math.round(v/mx(i)*40)}%,transparent)">${v}`).join("")}<td>${r.e}</tr>`).join("")}
  <tr><th colspan=${noSel(r.g)?1:2}>최소~최대<th>${rng(rows.map(r=>r.m.length))}<th>${rng(rows.map(r=>r.b))}<th>${rng(rows.map(r=>r.m.length-r.b))}<th>${rng(rows.map(r=>r.av),1)}${TI.map(i=>`<th>${rng(rows.map(r=>r.t[i]))}`).join("")}<th>${rng(rows.map(r=>r.e))}</tr></table></div>
  <div id=cd>${selCls?clsV(r,selCls):'<span class=mut>반을 클릭하면 학생 명단이 나옵니다.</span>'}</div></div>`}
 const rng=(a,f)=>{const n=Math.min(...a),m=Math.max(...a);return f?n.toFixed(1)+"~"+m.toFixed(1):n+"~"+m};
