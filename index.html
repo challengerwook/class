@@ -34,7 +34,7 @@ button:disabled{opacity:.45;cursor:not-allowed}.err{color:var(--c2)}.ok{color:va
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
+let ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -42,8 +42,17 @@ const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@ex
 const TG={};let GR=null;const okG=g=>!GR||GR.includes(g);
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let myName="";const who=x=>(x&&x.n)||"선생님",own=x=>isAdmin||(x.u===me&&(x.n||"")===myName),slug=()=>encodeURIComponent(myName).replace(/%/g,"");
 function mkDb(){return{collection:col=>({
- onSnapshot(next,err){let t;const load=async()=>{const{data,error}=await sb.from("docs").select("id,data").eq("col",col);if(error){err&&err(error);return}next({docs:data.map(r=>({id:r.id,data:()=>r.data}))})};
-  load();const ch=sb.channel("c-"+col+Math.random()).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"col=eq."+col},()=>{clearTimeout(t);t=setTimeout(load,200)}).subscribe();return()=>sb.removeChannel(ch)},
+ onSnapshot(next,err){let t,e2,cache=new Map(),last=0;
+  const emit=()=>next({docs:[...cache].map(([id,d])=>({id,data:()=>d}))});
+  const load=async()=>{const{data,error}=await sb.from("docs").select("id,data").eq("col",col);if(error){err&&err(error);return}cache=new Map(data.map(r=>[r.id,r.data]));last=Date.now();emit()};
+  load();
+  const ch=sb.channel("c-"+col+Math.random()).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"col=eq."+col},p=>{
+   const n=p.new;if((p.eventType==="INSERT"||p.eventType==="UPDATE")&&n&&n.id&&n.data&&typeof n.data==="object"){cache.set(n.id,n.data);clearTimeout(e2);e2=setTimeout(emit,400)}
+   else{clearTimeout(t);t=setTimeout(load,1500)}}).subscribe();
+  const vis=()=>{if(document.visibilityState==="visible"&&Date.now()-last>60000)load()},iv=setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-last>600000)load()},60000);
+  document.addEventListener("visibilitychange",vis);
+  return()=>{clearInterval(iv);document.removeEventListener("visibilitychange",vis);sb.removeChannel(ch)}},
+ delMany:async ids=>{const{error}=await sb.from("docs").delete().eq("col",col).in("id",ids);if(error)throw error},
  doc:id=>({set:async d=>{const{error}=await sb.from("docs").upsert({col,id,data:d});if(error)throw error},delete:async()=>{const{error}=await sb.from("docs").delete().eq("col",col).eq("id",id);if(error)throw error}})})}}
 async function profs(ids){const{data}=await sb.from("profiles").select("id,name").in("id",ids),o={};(data||[]).forEach(r=>o[r.id]={name:r.name});return o}
 async function saveF({filename,data}){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove()}
@@ -63,7 +72,7 @@ async function init(){
  if(h==="admin"&&!isAdmin){await sb.auth.signOut();authV(true);return}
  if(isAdmin)myName="관리자";else{try{myName=localStorage.getItem("tname")||""}catch(e){}if(!myName){await sb.auth.signOut();authV(false);return}}
  db=mkDb();user={profiles:profs};dl={save:saveF};
- const sub=(n,f)=>db.collection(n).onSnapshot(s=>{f(s.docs);draw()},e=>{msg="데이터 오류: "+(e.message||e.code);draw()});
+ const sub=(n,f)=>db.collection(n).onSnapshot(s=>{f(s.docs);ver++;drawSoon()},e=>{msg="데이터 오류: "+(e.message||e.code);drawSoon()});
  sub("rosters",d=>{RR={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{RR[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  sub("sep",d=>{SS=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.a/10000))&&okG(Math.floor(+x.b/10000)))});
  sub("flags",d=>{FF=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.sid/10000)))});
@@ -84,6 +93,7 @@ const tBanner=g=>testOn("g"+g)?`<div class=box style="border:2px solid var(--c4)
 const tPopV=h=>`<div class=modal><div><h2>🧪 테스트용 반편성 안내</h2><p>현재 ${h.slice(1)}학년에 보이는 반 배정은 <b>실제 반배정이 아니라 연습·테스트용으로 자체 편성한 결과</b>입니다. 기준성적도 임의로 넣은 값입니다.</p><p>나이스 반배정 파일이 등록되면 이 안내는 사라지고 실제 배정으로 바뀝니다.</p><button class=p id=tk data-g="${h}" style="width:100%">확인했습니다</button></div></div>`;
 function scope(g){const k=g?"g"+g:null,ok=id=>!g||Math.floor(+id/10000)===g,pk=o=>{if(!k)return o;const r={};if(o[k]!==undefined)r[k]=o[k];return r};
  R={...pk(RR)};Object.keys(R).forEach(k=>{if(testOn(k)&&PM[k].sc){const c=PM[k].sc;R[k]=R[k].map(x=>({...x,s:c[x.id]??x.s}))}});F=FF.filter(f=>ok(f.sid));TYM=null;S=SS.filter(x=>ok(x.a)&&ok(x.b));W=WW.filter(w=>!k||w.g===k);N=pk(NN);NL=pk(NNL);P=pk(PP)}
+const drawSoon=()=>{clearTimeout(dsT);dsT=setTimeout(draw,400)};
 function draw(){
  const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id&&a.type!=="file"){dirty=true;return}
  const h=location.hash.slice(1),el=$("#app");
@@ -247,7 +257,7 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  <div class=cols><div class=box><div class=mut>${selA}반 · ${ms.length}명 (남 ${ms.filter(x=>x.g==1).length} / 여 ${ms.filter(x=>x.g==2).length})</div>${ms.map(x=>`<div class="row ${selS===x.id?"sel":""} ${cf.has(x.id)?"cf":""}" data-st="${x.id}" style="${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""} · ${yb(x.c)}</span>${tagH(x.id)}${cf.has(x.id)?'<span class=tg style="background:var(--c2)">분리 충돌</span>':""}${A.moved[x.id]?`<span class=tg style="background:var(--sep)">교환됨 (${A.moved[x.id]}반→)</span>`:""}${trial.some(t=>t.a===x.id||t.b===x.id)?'<span class=tg style="background:var(--mut)">내 시도</span>':""}</div>`).join("")}</div>
  <div>${s?`<div class=box><h2>${esc(nl(s.id))} · ${a[s.id]}반 <span class=mut>${sxl(s.g)} ${lgl(s)} ${s.s?`성적 ${s.s}`:""}</span></h2>${recH(s.id,a)}
  <div class=mut>${nol?"":"같은 선택과목 학생 중 "}성적이 비슷하고 분리 기록이 없고 양쪽 반에 분리 대상이 생기지 않는 학생입니다. 교환해도 새 확인 사항(반 몰림·성별 몰림 등)이 생기지 않는 학생이 먼저 나옵니다.${` 성적 범위 <select id=bd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select>`}</div>
- ${(()=>{const c=candsA(s,a,L,k0),fi=c.findIndex(z=>z.nw.length);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(({y,nw,rs},i)=>(i===fi?`<div class=err style="margin:10px 0 2px"><b>⚠ 아래는 교환하면 새로운 확인 사항이 생길 수 있는 학생입니다 (후순위)</b></div>`:"")+`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${sxl(y.g)}${s.s||y.s?` · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})`:""}</span> ${tagH(y.id)}${nw.length?`<div class=err style="font-size:12px">⚠ 새로 생김: ${nw.map(esc).join(", ")}${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`:`<div class=ok style="font-size:12px">✔ 새 확인 사항 없음${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
+ ${(()=>{const ck=[k0,s.id,band,pg,gd,ver,trial.map(t=>t.a+">"+t.b).join(",")].join("|");if(!CC||CC.k!==ck)CC={k:ck,v:candsA(s,a,L,k0)};const c=CC.v,fi=c.findIndex(z=>z.nw.length);return`<b>교환 가능 ${c.length}명</b> <span class=mut>(클릭하면 내 화면에서 교환해 봅니다)</span>`+c.map(({y,nw,rs},i)=>(i===fi?`<div class=err style="margin:10px 0 2px"><b>⚠ 아래는 교환하면 새로운 확인 사항이 생길 수 있는 학생입니다 (후순위)</b></div>`:"")+`<div class=cand data-x="${y.id}">${a[y.id]}반 · ${esc(nl(y.id))} <span class=mut>${sxl(y.g)}${s.s||y.s?` · 성적 ${y.s} (${y.s>=s.s?"+":""}${(y.s-s.s).toFixed(1)})`:""}</span> ${tagH(y.id)}${nw.length?`<div class=err style="font-size:12px">⚠ 새로 생김: ${nw.map(esc).join(", ")}${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`:`<div class=ok style="font-size:12px">✔ 새 확인 사항 없음${rs.length?` · 해소: ${rs.map(esc).join(", ")}`:""}</div>`}</div>`).join("")})()}</div>`:`<div class=box>왼쪽에서 학생을 클릭하면 교환 가능한 학생이 나옵니다.</div>`}</div></div>
  ${showW?`<div class=modal><div style="max-width:920px"><h2>전체 반 상황 <span class=mut>(내 시도 반영)</span></h2><div class=sc><table><tr><th>반${nol?"":"<th>구분"}<th>인원<th>남<th>여${TY.map((t,i)=>`<th style="color:var(--c${i})">${EM[i]}${t[0]}`).join("")}<th title="축구부·육상부를 제외한 특이사항 학생 수(유형이 달라도 합산)">기타 합계<br><span class=mut>평균 ${avE.toFixed(1)}</span><th>확인</tr>${TYC.map(r=>`<tr data-gc="${r.k}" style="cursor:pointer"><td>${r.k}${nol?"":`<td>${r.d}`}<td>${r.n}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.b}<td${gx[r.k]?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.n-r.b}${r.t.map((v,i)=>`<td${v?` style="background:color-mix(in srgb,var(--c${i}) 25%,transparent)"`:""}>${v||"·"}`).join("")}<td${r.e>Math.ceil(avE)?' style="background:color-mix(in srgb,var(--c2) 25%,transparent);font-weight:600"':""}>${r.e||"·"}<td>${o[r.k].length?`<span class=err>⚠${o[r.k].length}</span>`:'<span class=ok>✔</span>'}</tr>`).join("")}</table></div><div class=mut style="margin:4px 0">반 행을 누르면 그 반으로 이동합니다.</div>${Object.entries(o).filter(e=>e[1].length).map(([k,l])=>`<div style="margin:6px 0"><b>${k}반</b><ul style="margin:2px 0">${l.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")||'<div class=ok style="margin:6px 0">모든 반 이상 없음</div>'}<button data-cw=1>닫기</button></div></div>`:""}`}
 function bindA(){const g=+location.hash[2],k0="g"+g;
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{selA=+b.dataset.a;selS=null;draw()});
@@ -314,7 +324,9 @@ function bindAdmin2(){const g=window._ag;
  const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
  document.querySelectorAll("[data-ap],[data-rj]").forEach(b=>b.onclick=async()=>{const id=b.dataset.ap||b.dataset.rj,w=W.find(x=>x.id===id),{id:_,...d}=w;await put("swaps",id,{...d,st:b.dataset.ap?"a":"x",at:Date.now()})});
  const r1=$("#rs1");if(r1)r1.onclick=()=>{rst=true;draw()};const r0=$("#rs0");if(r0)r0.onclick=()=>{rst=false;draw()};
- const r2=$("#rs2");if(r2)r2.onclick=async()=>{await Promise.all([...S.map(x=>del("sep",x.id)),...F.map(x=>del("flags",x.id))]);rst=false;msg=`${(window._ag||"g1").slice(1)}학년 특이사항·분리 학생 등록을 초기화했습니다.`;draw()};}
+ const r2=$("#rs2");if(r2)r2.onclick=async()=>{const jobs=[["sep",S.map(x=>x.id)],["flags",F.map(x=>x.id)]],tot=jobs.reduce((t,j)=>t+j[1].length,0);let done=0;rst=false;
+  try{for(const[c,ids]of jobs)for(let i=0;i<ids.length;i+=3){await db.collection(c).delMany(ids.slice(i,i+3));done+=Math.min(3,ids.length-i);msg=`초기화 중… ${done}/${tot}건 (접속자 화면 부하를 줄이려고 천천히 지웁니다. 창을 닫지 마세요)`;draw();await new Promise(r=>setTimeout(r,1000))}
+   msg=`${(window._ag||"g1").slice(1)}학년 특이사항·분리 학생 등록을 초기화했습니다.`}catch(e){msg="초기화 중 오류: "+(e.message||e.code)}draw()};}
 /* ---------- 관리자 ---------- */
 function adminV(){
  const g=window._ag==="g2"?"g2":"g1";window._ag=g;const n=+g.slice(1),has=!!R[g];
