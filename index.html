@@ -283,7 +283,7 @@ function issues(g,a){const L=R[g].filter(x=>a[x.id]),K=Math.max(...L.map(x=>a[x.
  {const avO=L.filter(x=>othF(x.id)).length/K;for(let k=1;k<=K;k++){const c=L.filter(x=>a[x.id]===k&&othF(x.id)).length;if(c>Math.ceil(avO)){const t3=`기타 특이사항 합계 많음 (축구부·육상부 제외): ${c}명 (반 평균 ${avO.toFixed(1)}명)`;o[k].push(t3);X[k].ot=t3}}}
  return{o,cf,gx,X}}
 const YC=["#2563eb","#d97706","#db2777","#0d9488","#7c3aed","#65a30d","#dc2626","#0891b2","#ea580c","#4f46e5","#a16207","#be185d"],yc=c=>YC[((+c-1)%12+12)%12];
-const fmtW=t=>{const i=t.indexOf("👉");return i<0?esc(t):esc(t.slice(0,i).trim())+"<br>"+esc(t.slice(i))};
+const fmtW=t=>{const i=t.indexOf("👉");return esc(i<0?t:t.slice(0,i).trim())};
 const catSet=(g,a)=>{const r=new Set();Object.entries(issues(g,a).o).forEach(([k,l])=>l.forEach(t=>r.add(k+"반 "+t.split(":")[0].replace(/\(.*?\)/g,"").trim())));return r};
 const dn=d=>d==="c"?"중국어":"일본어";
 function whyNone(s,a,L,g,k,verb){const ys=L.filter(y=>a[y.id]===k);
