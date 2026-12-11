@@ -393,7 +393,7 @@ async function actIds(g,ids,rej){if(applyingSw)return;const set=new Set(ids),pS=
  const list=[],ex=new Set();let no=0;
  pS.forEach(w=>{if(rej)list.push([w.id,"x"]);else if(swOk(g,w,ex)){ex.add(w.id);list.push([w.id,"a"])}else no++});
  pP.forEach(w=>list.push([w.id,rej?"x":"a"]));
- ids.forEach(id=>selP.delete(id));window._fl="";
+ ids.forEach(id=>selP.delete(id));window._fl="";window._at="3";
  if(!list.length){msg="순서상 지금은 승인할 수 없는 요청입니다. 앞선 요청을 먼저 처리하세요.";draw();return}
  list.forEach(([id,act])=>{DD=DD.filter(d=>d.id!==id);DD.push({id,g,act})});ddSave();msg="";
  await applyAll(g);
@@ -565,7 +565,7 @@ function statV(g,has){const L=R[g]||[],n=+g.slice(1),st=N[g]?"나이스 등록�
  <div class="${pq?"warn":""}"><div class=k>대기 중인 요청</div><div class=v>${pq?`${pq}건`:"없음"}</div></div></div>`}
 const pendQ=g=>W.filter(w=>w.g===g&&w.st==="p").length+PI.filter(w=>w.g===g&&w.st==="p").length;
 function adminV(){
- const g=window._ag==="g2"?"g2":"g1";window._ag=g;const n=+g.slice(1),has=!!R[g],pq=has?pendQ(g):0,at=has?(window._at||(pq?"3":"2")):"1",sh=k=>k===at?"":'style="display:none"',need=`<div class=box>${n}학년 명렬을 먼저 등록하세요. (① 준비 탭)</div>`;
+ const g=window._ag==="g2"?"g2":"g1";window._ag=g;const n=+g.slice(1),has=!!R[g],pq=has?pendQ(g):0,at=has?(window._at=window._at||(pq?"3":"2")):"1",sh=k=>k===at?"":'style="display:none"',need=`<div class=box>${n}학년 명렬을 먼저 등록하세요. (① 준비 탭)</div>`;
  return`<a href="#">← 처음</a><h1>관리자 · ${n}학년</h1>
  <div class=tabs>${[1,2].map(k=>`<button class="${k===n?"on":""}" data-ag="g${k}">${k}학년</button>`).join("")}</div>
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
