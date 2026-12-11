@@ -437,19 +437,19 @@ function parseHist(wb,g){const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetN
   ok.push({a,b,A:A.x,B:B.x,weak:A.weak||B.weak,r:String(r[c("사유")]||"").trim()})});
  return{ok,miss,dup,lab:`${sg||"이전"}학년 분리이력`}}
 function resetBox(){return`<div class=box><h2>${(window._ag||"g1").slice(1)}학년 데이터 초기화</h2>${rst?`<span class=err>${(window._ag||"g1").slice(1)}학년에서 선생님들이 등록한 분리 학생 ${S.length}건·특이사항 ${F.length}건이 모두 삭제됩니다. (다른 학년은 그대로입니다) 되돌릴 수 없습니다.</span> <button class=p id=rs2 style="background:var(--c2);border-color:var(--c2)">정말 삭제</button> <button id=rs0>취소</button>`:`<button id=rs1>특이사항·분리 학생 등록 초기화</button>`}<div class=mut>명렬, 나이스 배정, 교환 내역과 다른 학년의 등록은 유지됩니다.</div></div>`}
-function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forEach(x=>{byI[x.id]=x;byNB[x.nm+"|"+x.b.replace(/\D/g,"")]=x;byCN[x.nm+"|"+x.c+"|"+x.n]=x;(byN[x.nm]=byN[x.nm]||[]).push(x)});
+function parseNeis(wb,L){const as={},sc={},bad=[],byNB={},byCN={},byN={},byI={};L.forEach(x=>{byI[x.id]=x;byNB[x.nm+"|"+x.b.replace(/\D/g,"")]=x;byCN[x.nm+"|"+x.c+"|"+x.n]=x;(byN[x.nm]=byN[x.nm]||[]).push(x)});
  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""}),hi=rows.findIndex(r=>r.some(c=>String(c).includes("성명")||String(c).trim()==="이름"));if(hi<0)return;
   const R0=rows[hi],R1=rows[hi+1]||[],ni=R0.findIndex(c=>String(c).includes("성명")||String(c).trim()==="이름"),two=!String(R1[ni]??"").trim()&&R1.some(c=>/^(학년|반|번호|성별)$/.test(String(c).replace(/\s/g,"")));
   let car="";const H=R0.map((h,j)=>{const a=String(h).replace(/\s/g,""),b=two?String(R1[j]??"").replace(/\s/g,""):"";if(a)car=a;return two&&b?(a||car)+b:a}),f=fn=>H.findIndex(fn),pc=f(h=>/^(현재|기존|이전).*반/.test(h)),pn2=f(h=>/^(현재|기존|이전).*번호/.test(h)),
-  I={nm:f(h=>h.includes("성명")||h==="이름"),b:f(h=>h.includes("생년")),c:pc>=0?pc:f(h=>h==="반명"),n:pn2>=0?pn2:f(h=>h==="번호"),k:f(h=>/배정|예상|새반|신반|편성/.test(h)&&h.includes("반")),id:f(h=>h==="학번")},sm=sn.match(/(\d+)\s*반/);
+  I={nm:f(h=>h.includes("성명")||h==="이름"),b:f(h=>h.includes("생년")),c:pc>=0?pc:f(h=>h==="반명"),n:pn2>=0?pn2:f(h=>h==="번호"),k:f(h=>/배정|예상|새반|신반|편성/.test(h)&&h.includes("반")),id:f(h=>h==="학번"),s:f(h=>h.includes("성적"))},sm=sn.match(/(\d+)\s*반/);
   if(I.k<0&&pc>=0)I.k=f(h=>h==="반"||h==="반명");
   if(I.k<0&&!sm&&I.c>=0){I.k=I.c;I.c=-1;I.n=-1}if(I.k<0&&!sm)return;
   rows.slice(hi+1+(two?1:0)).forEach(r=>{const v=String(r[I.nm]).trim();if(!v)return;const k=I.k>=0?parseInt(r[I.k]):+sm[1];if(!k)return;
-   const x=(I.id>=0&&byI[String(r[I.id]).trim()])||(I.b>=0&&byNB[v+"|"+String(r[I.b]).replace(/\D/g,"")])||(I.c>=0&&I.n>=0&&byCN[v+"|"+parseInt(r[I.c])+"|"+parseInt(r[I.n])])||(byN[v]?.length===1?byN[v][0]:null);if(x)as[x.id]=k;else bad.push(v)})});
- return{as,bad,miss:L.length-Object.keys(as).length}}
+   const x=(I.id>=0&&byI[String(r[I.id]).trim()])||(I.b>=0&&byNB[v+"|"+String(r[I.b]).replace(/\D/g,"")])||(I.c>=0&&I.n>=0&&byCN[v+"|"+parseInt(r[I.c])+"|"+parseInt(r[I.n])])||(byN[v]?.length===1?byN[v][0]:null);if(x){as[x.id]=k;if(I.s>=0&&+r[I.s])sc[x.id]=+r[I.s]}else bad.push(v)})});
+ return{as,sc,bad,miss:L.length-Object.keys(as).length}}
 function bindAdmin2(){const g=window._ag;
   const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}if(pn&&!pn.err){window._lg=lgDef(g,pn.as);window._lgG=g}draw()};
- const sn=$("#svn");if(sn)sn.onclick=async()=>{await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify(lgGet())});await clearSw(g);pn=null;draw()};
+ const sn=$("#svn");if(sn)sn.onclick=async()=>{if(pn.sc&&Object.keys(pn.sc).length&&RR[g])await put("rosters",g,{json:JSON.stringify(RR[g].map(x=>pn.sc[x.id]?{...x,s:pn.sc[x.id]}:x)),grade:+g.slice(1)});await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify(lgGet())});await clearSw(g);pn=null;draw()};
  document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
  const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
@@ -460,7 +460,7 @@ function bindAdmin2(){const g=window._ag;
  const fl=$("#fl");if(fl)fl.onchange=async()=>{const f=fl.files[0];if(!f)return;try{pl=parseLang(XLSX.read(await f.arrayBuffer(),{type:"array"}),RR[g]||[],+g.slice(1))}catch(e){pl={err:e.message}}draw()};
  const svl=$("#svl");if(svl)svl.onclick=async()=>{const m=pl.map;await put("rosters",g,{json:JSON.stringify((RR[g]||[]).map(x=>m[x.id]?{...x,d:m[x.id]}:x)),grade:+g.slice(1)});pl={done:true};cur=null;draw()};
  const dtp=$("#dtp");if(dtp)dtp.onclick=async()=>{await del("plans",g);await clearSw(g);cur=null;draw()};
- const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsx({g,L:R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]}))})};
+ const xn=$("#xn");if(xn)xn.onclick=()=>{const A=asgOf(g);xlsxNeis(g,R[g].filter(x=>A.a[x.id]).map(x=>({...x,nc:A.a[x.id]})))};
  const tgl=(set,id)=>set.has(id)?set.delete(id):set.add(id);
  document.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{tgl(selP,b.dataset.sel);draw()});
  document.querySelectorAll("[data-selw]").forEach(b=>b.onclick=()=>{tgl(selW,b.dataset.selw);draw()});
@@ -542,7 +542,7 @@ function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>
 async function tpl(kind){const g=window._ag||"g1",n=+g.slice(1),L=[...(R[g]||[])].sort((a,b)=>a.c-b.c||a.n-b.n),wb=XLSX.utils.book_new(),add=(a,nm,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,nm)};let f;
  if(kind==="R"){add([["학년","반명","번호","성명","성별","생년월일"]],"명렬",[6,6,6,10,6,12]);add([["작성 안내"],["첫 번째 시트(명렬)에만 입력합니다. 1행 제목은 지우지 마세요."],["학년·반명·번호: 숫자만 (예: 2, 1, 3)"],["성별: 남/여 또는 1(남)/2(여)"],["생년월일: 예) 20120308 — 비워도 됩니다"],["학과(일본어/중국어)와 기준성적은 넣지 않습니다. 선택과목은 제2외국어 양식으로 따로 등록합니다."]],"작성안내",[80]);f=`${n}학년_명렬_양식.xlsx`}
  else if(kind==="L"){add([["반","번호","성명","선택과목(일본어/중국어)"],...L.map(x=>[x.c,x.n,x.nm,x.d==="c"?"중국어":x.d==="j"?"일본어":""])],"제2외국어",[6,6,10,22]);f=`${n}학년_제2외국어_선택_양식.xlsx`}
- else{add([["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],...L.map(x=>[n,"","",x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),"",n-1>0?n-1:"",x.c,x.n,""])],"반편성내역",[6,6,6,10,12,6,8,8,8,8,14]);f=`${n}학년_나이스_반편성_양식.xlsx`}
+ else{add([["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],...L.map(x=>[n+1,"","",x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),"",n,x.c,x.n,""])],"반편성내역",[6,6,6,10,12,6,8,8,8,8,14]);f=`${n}학년_나이스_반편성_양식.xlsx`}
  try{await dl.save({filename:f,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 function bindAdmin(){
  bindAdmin2();
@@ -592,6 +592,10 @@ function plan(L,nJ,nC){
   C.forEach((m,i)=>m.forEach(x=>as[x.id]=off+i+1))}
  return as}
 /* ---------- 엑셀 ---------- */
+async function xlsxNeis(g,L){const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
+ K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(",")]));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...K.flatMap(k=>rows[k])]),"전체");K.forEach(k=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...rows[k]]),k+"반"));
+ try{await dl.save({filename:`${n}학년_현재_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 async function xlsx(r){
  const wb=XLSX.utils.book_new(),hd=["새 반","구분","현재 반","현재 번호","학번","이름","성별","생년월일","기준성적","특이사항"];
  const rw=x=>[x.nc,Math.floor(+x.id/10000)===1?"":(x.d==="c"?"중국어":"일본어"),x.c,x.n,x.id,x.nm,sxl(x.g),x.b,x.s,tys(x.id).map(i=>TY[i][0]).join(",")];
