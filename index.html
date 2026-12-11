@@ -403,12 +403,16 @@ async function xlsxReg(){
 let hp=null;
 const hk=x=>String(x??"").replace(/\s/g,""),hb=x=>String(x??"").replace(/\D/g,"").slice(-6);
 function histPairs(){const m={};S.forEach(s=>{const[a,b]=[s.a,s.b].sort(),k=a+"|"+b;(m[k]=m[k]||{a,b,r:new Set()});String(s.r||"").trim()&&m[k].r.add(String(s.r).trim())});return Object.values(m)}
-function histBox(g){const n=g.slice(1),P=histPairs(),nb=[...new Set(P.flatMap(p=>[p.a,p.b]))].filter(id=>!hb((byId(id)||{}).b)).length;
- return`<div class=box><h2>같은 반 배정 금지 학생 이월 (다음 학년도 반편성용)</h2>
- <div><b>① 내보내기</b> <button id=hx>${n}학년 분리 학생만 내보내기</button> <span class=mut>${P.length}쌍 · 특이사항은 포함하지 않습니다</span></div>
- ${nb?`<div class=err>생년월일이 없는 학생이 ${nb}명 있습니다. 다음 해에는 이름만으로 대조하게 되니, 명렬에 생년월일을 넣어 다시 등록한 뒤 내보내면 정확합니다.</div>`:""}
- <div style="margin-top:8px"><b>② 다음 해에 등록하기</b> <span class=mut>(작년에 내보낸 파일을 올리면 ${n}학년 명렬에서 이름·생년월일이 일치하는 학생끼리 분리 학생으로 등록합니다)</span></div>
- <input type=file id=hf accept=".xlsx,.xls"><div>${hp?hpV():""}</div></div>`}
+function histBox(g){const n=g.slice(1);
+ if(n==="1"){const P=histPairs(),nb=[...new Set(P.flatMap(p=>[p.a,p.b]))].filter(id=>!hb((byId(id)||{}).b)).length;
+  return`<div class=box><h2>분리 학생 내보내기 (내년 2학년 반편성용)</h2>
+  <button id=hx>1학년 분리 학생만 내보내기</button> <span class=mut>${P.length}쌍 · 특이사항은 포함하지 않습니다</span>
+  ${nb?`<div class=err>생년월일이 없는 학생이 ${nb}명 있습니다. 내년에 이름만으로 대조하게 되니, 명렬에 생년월일을 넣어 다시 등록한 뒤 내보내면 정확합니다.</div>`:""}
+  <div class=mut>내보낸 파일은 내년 2학년 화면의 '작년 분리학생 등록하기'에 올립니다. 명렬을 새 학년 것으로 바꾸기 전에 받아 두세요.</div></div>`}
+ if(n==="2")return`<div class=box><h2>작년 분리학생 등록하기</h2>
+  <div class=mut style="margin-bottom:4px">작년 1학년 화면에서 내보낸 파일을 올리면, 2학년 명렬에서 이름·생년월일이 일치하는 학생끼리 '1학년 분리이력'으로 분리 학생 등록합니다.</div>
+  <input type=file id=hf accept=".xlsx,.xls"><div>${hp?hpV():""}</div></div>`;
+ return""}
 function hpV(){if(hp.err)return`<div class=err>${esc(hp.err)}</div>`;if(hp.done)return`<div class=ok>${hp.done}쌍을 등록했습니다.</div>`;
  const L=x=>`${x.c}반 ${x.n}번 ${x.nm}`;
  return`<div>등록할 쌍 ${hp.ok.length} · 이미 등록됨 ${hp.dup} · 찾지 못함 ${hp.miss.length}</div>
