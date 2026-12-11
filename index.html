@@ -162,7 +162,7 @@ function draw(){
  let out=`<div class=topbar><span class=ttl>🏫 반편성 도우미</span>${AH(h)?`<span class=ctx>${AHL[h]}</span>`:/^g\d$/.test(h)?`<span class=ctx>${h[1]}학년</span>`:""}<span class=who>${esc(myName)} <button id=lo>로그아웃</button></span></div><div class="mut">${msg?`<span class=err>${esc(msg)}</span>`:""}</div>`;
  if(AH(h))out+=isAdmin?adminV():`<div class=box>관리자만 볼 수 있습니다. 로그아웃 후 관리자 전용 주소로 들어오세요.</div>`;
  else if(/^g\d$/.test(h))out+=gradeV(+h[1]);
- else out+=`<h1>🏫 반편성 도우미</h1><div class=box>학년을 선택하세요.<div class=tabs>${[1,2].filter(okG).map(g=>`<a href="#g${g}"><button>${g}학년${R["g"+g]?` (${R["g"+g].length}명)`:" (명렬 없음)"}</button></a>`).join("")}</div>${isAdmin?`<a href="#${myAH}">${myAH==="admin1"?"1학년 ":myAH==="admin2"?"2학년 ":""}담임페이지 관리</a>`:""}</div>`;
+ else out+=`<h1>🏫 반편성 도우미</h1><div class=box>학년을 선택하세요.<div class=tabs>${[1,2].filter(okG).map(g=>`<a href="#g${g}"><button>${g}학년 담임페이지 관리</button></a>`).join("")}</div>${isAdmin?`<a href="#${myAH}">관리자 페이지</a>`:""}</div>`;
  if(lockOn()&&!ack)out+=nagV();else if(/^g\d$/.test(h)&&view==="asg"&&testOn(h)&&!tAck[h])out+=tPopV(h);
  el.innerHTML=out;const tk=$("#tk");if(tk&&tk.dataset.g)tk.onclick=()=>{tAck[tk.dataset.g]=true;draw()};const nk=$("#nk");if(nk)nk.onclick=()=>{ack=true;view="memo";mtab="pend";draw();window.scrollTo(0,0)};$("#lo").onclick=()=>doLogout();if(AH(h))bindAdmin();else if(/^g\d$/.test(h))bindGrade();
 }
