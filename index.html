@@ -354,7 +354,7 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
  const rqa=$("#rqall");if(rqa)rqa.onclick=async()=>{const list=[...trial],why=($("#rr")?.value||"").trim().slice(0,300),T=Date.now();trial=[];const rows=list.map((t,i)=>({id:"r"+(T+i)+Math.random().toString(36).slice(2,6),data:{g:k0,a:t.a,b:t.b,ca:t.ca,cb:t.cb,u:me,n:myName,r:why,st:"p",at:T+i,rt:T+i}}));await putChunks("swaps",rows);draw()};
 }
 function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
- return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건 <button id=xn>현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
+ return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건</div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
  <div style="margin-bottom:6px"><button id=tpN>📥 나이스 반편성 양식 받기</button> <span class=mut>(이전반·이전번호·성명은 채워져 있고, 새 반·번호를 적으면 됩니다)</span></div><input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 const fT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
@@ -438,7 +438,7 @@ async function xlsxReg(){
  add([["학번","현재 반","번호","이름","유형","등록자","메모"],...fl],"특이사항");
  add([["학생A 학번","반","번호","이름","학생B 학번","반","번호","이름","사유","등록자"],...sp],"분리 학생");
  try{await dl.save({filename:`${(window._ag||"g1").slice(1)}학년_특이사항_분리학생_등록내역.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
-/* ---------- 분리 이력 (다음 학년도 이월) ---------- */
+/* ---------- 분리 이력 (다음 학년도 반편성용) ---------- */
 let hp=null;
 const hk=x=>String(x??"").replace(/\s/g,""),hb=x=>String(x??"").replace(/\D/g,"").slice(-6);
 function histPairs(){const m={};S.forEach(s=>{const[a,b]=[s.a,s.b].sort(),k=a+"|"+b;(m[k]=m[k]||{a,b,r:new Set()});String(s.r||"").trim()&&m[k].r.add(String(s.r).trim())});return Object.values(m)}
@@ -537,7 +537,7 @@ function adminV(){
  <div class=tabs>${[1,2].map(k=>`<button class="${k===n?"on":""}" data-ag="g${k}">${k}학년</button>`).join("")}</div>
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
  ${statV(g,has)}
- <div class=ut>${[["1","① 준비"],["2","② 반배정"],["3","③ 요청 관리"],["4","④ 내보내기·이월"]].map(([k,t])=>`<button class="${at===k?"on":""}" data-at="${k}">${t}${k==="3"&&pq?`<span class=bdg>${pq}</span>`:""}</button>`).join("")}</div>
+ <div class=ut>${[["1","① 준비"],["2","② 반배정"],["3","③ 요청 관리"],["4","④ 내보내기"]].map(([k,t])=>`<button class="${at===k?"on":""}" data-at="${k}">${t}${k==="3"&&pq?`<span class=bdg>${pq}</span>`:""}</button>`).join("")}</div>
  <div ${sh("1")}>${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
@@ -550,7 +550,7 @@ function adminV(){
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}`:need}</div>
  <div ${sh("3")}>${has?`${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}`:need}</div>
- <div ${sh("4")}>${has?`${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}</div>`:need}</div>`;
+ <div ${sh("4")}>${has?`<div class=box><h2>나이스 반배정 내보내기 (${n}학년)</h2>${N[g]?`<div>승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건까지 반영한 현재 배정을 나이스 반편성 양식 순서로 내려받습니다. <button class=p id=xn>📥 현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>나이스 반배정이 아직 등록되지 않았습니다. (② 반배정 탭에서 등록)</div>`}</div>${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}</div>`:need}</div>`;
 }
 function langBox(g){if(noSel(g))return"";const{j,c}=cntOf(g);
  return`<div class=box><h2>제2외국어(일본어·중국어) 확정 현황 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:4px">현재 명렬: 일본어 ${j}명 / 중국어 ${c}명</div><div style="margin-bottom:6px"><button id=tpL>📥 제2외국어 선택 양식 받기</button> <span class=mut>(등록된 명렬의 반·번호·성명이 채워져 있고, 선택과목 칸에 일본어/중국어만 적으면 됩니다)</span></div><input type=file id=fl accept=".xlsx,.xls"><div>${pl?plV():""}</div><div class=mut>반·번호·이름이 일치하는 학생의 일본어/중국어 구분을 이 파일 기준으로 바꿉니다. 성적 등 다른 정보는 바뀌지 않습니다. 반영한 뒤에는 자체 반편성을 다시 실행하세요.</div></div>`}
