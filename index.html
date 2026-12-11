@@ -81,10 +81,10 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>
 let DD=[],selW=new Set(),selP=new Set(),applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null,tr={on:false,q:"",id:null},toK=0,WP=[],PI=[],pinTrial=[],showApS=false,showApP=false;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
-const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",ADM1="admin1@example.com",ADM2="admin2@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
+const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
 /* 선생님 계정별 볼 수 있는 학년 (목록에 없는 계정은 전체 학년). 예: {[TEMAIL]:[2]} 로 하면 2학년만 */
 const TG={};let GR=null;const okG=g=>!GR||GR.includes(g);
-const AHS=["admin1","admin2","administrator"],AH=h=>AHS.includes(h),AHM={admin1:ADM1,admin2:ADM2,administrator:AEMAIL},AHL={admin1:"1학년 관리자",admin2:"2학년 관리자",administrator:"전체 관리자"};let myAH="";
+const AHS=["admin1","admin2","administrator"],AH=h=>AHS.includes(h),AHL={admin1:"1학년 관리자",admin2:"2학년 관리자",administrator:"전체 관리자"};let myAH="";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let myName="";const who=x=>(x&&x.n)||"선생님",own=x=>isAdmin||(x.u===me&&(x.n||"")===myName),slug=()=>encodeURIComponent(myName).replace(/%/g,"");
 function mkDb(){return{collection:col=>({
  onSnapshot(next,err){let t,e2,cache=new Map(),last=0;
@@ -109,18 +109,18 @@ function authV(adm,m2){const h0=location.hash.slice(1),gr=/^g[12]$/.test(h0)?h0[
  <input id=ap type=password placeholder="${adm?"관리자":"선생님"} 비밀번호" style="width:100%;margin-bottom:6px"><button class=p id=ag2 style="width:100%">입장</button>
  ${adm?"":'<div class=mut style="margin-top:8px">이름은 특이사항·분리 학생을 등록할 때 누가 등록했는지 표시하는 데 쓰입니다.</div>'}</div>`;
  const go=async()=>{const pw=$("#ap").value,n=adm?"관리자":$("#an").value.trim();$("#am").textContent="";if(!n){$("#am").textContent="이름을 입력하세요.";return}if(!pw){$("#am").textContent="비밀번호를 입력하세요.";return}
-  let error;for(const em of adm?[AHM[h0]||AEMAIL]:[TEMAIL]){({error}=await sb.auth.signInWithPassword({email:em,password:pw}));if(!error)break}if(error){$("#am").textContent="로그인 실패: "+error.message;return}
-  if(!adm)try{localStorage.setItem("tname",n.slice(0,20));localStorage.setItem("tgrade",gr)}catch(e){}location.reload()};
+  let error;for(const em of adm?[AEMAIL]:[TEMAIL]){({error}=await sb.auth.signInWithPassword({email:em,password:pw}));if(!error)break}if(error){$("#am").textContent="로그인 실패: "+error.message;return}
+  try{if(!adm){localStorage.setItem("tname",n.slice(0,20));localStorage.setItem("tgrade",gr)}else localStorage.setItem("aah",h0)}catch(e){}location.reload()};
  $("#ag2").onclick=go;$("#ap").onkeydown=e=>{if(e.key==="Enter")go()}}
 let LOGGED=false;
 window.addEventListener("hashchange",()=>{if(!LOGGED)init()});
-const doLogout=async keep=>{try{await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,1500))])}catch(e){}try{localStorage.removeItem("tgrade");Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}if(!keep&&isAdmin&&myAH)location.hash=myAH;location.reload()};
+const doLogout=async keep=>{try{await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,1500))])}catch(e){}try{localStorage.removeItem("tgrade");localStorage.removeItem("aah");Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}if(!keep&&isAdmin&&myAH)location.hash=myAH;location.reload()};
 async function init(){
  if(location.hash==="#admin")history.replaceState(null,"","#administrator");
  const h=location.hash.slice(1),{data:{session}}=await sb.auth.getSession();if(!session){authV(AH(h));return}
  me=session.user.id;const{data:p,error:pe}=await sb.from("profiles").select("name,role").eq("id",me).maybeSingle();
  if(!p||!["teacher","admin"].includes(p.role)){await sb.auth.signOut();authV(AH(h),"접근 권한 확인 실패 · "+(pe?("오류: "+(pe.message||pe.code)):(p?("role="+p.role):"프로필 행을 읽지 못함 (id "+me.slice(0,8)+")")));return}
- isAdmin=p.role==="admin";const em0=(session.user.email||"").toLowerCase();myAH=isAdmin?(em0===ADM1?"admin1":em0===ADM2?"admin2":"administrator"):"";GR=isAdmin?(myAH==="admin1"?[1]:myAH==="admin2"?[2]:null):(TG[em0]||null);
+ isAdmin=p.role==="admin";const em0=(session.user.email||"").toLowerCase();myAH="";if(isAdmin){try{myAH=localStorage.getItem("aah")||""}catch(e){}if(!AH(myAH)){await sb.auth.signOut();authV(AH(h));return}}GR=isAdmin?(myAH==="admin1"?[1]:myAH==="admin2"?[2]:null):(TG[em0]||null);
  if(AH(h)&&h!==myAH){await sb.auth.signOut();authV(true);return}
  if(!isAdmin&&!GR){let tg="";try{tg=localStorage.getItem("tgrade")||""}catch(e){}if(!/^[12]$/.test(tg)){await sb.auth.signOut();authV(false);return}GR=[+tg]}
  if(isAdmin)myName="관리자";else{try{myName=localStorage.getItem("tname")||""}catch(e){}if(!myName){await sb.auth.signOut();authV(false);return}}
