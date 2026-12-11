@@ -101,22 +101,28 @@ function mkDb(){return{collection:col=>({
  doc:id=>({set:async d=>{const{error}=await sb.from("docs").upsert({col,id,data:d});if(error)throw error},delete:async()=>{const{error}=await sb.from("docs").delete().eq("col",col).eq("id",id);if(error)throw error}})})}}
 async function profs(ids){const{data}=await sb.from("profiles").select("id,name").in("id",ids),o={};(data||[]).forEach(r=>o[r.id]={name:r.name});return o}
 async function saveF({filename,data}){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove()}
-function authV(adm,m2){$("#app").innerHTML=`<div class=box style="max-width:380px;margin:40px auto"><h1>🏫 반편성 도우미</h1>${adm?'<div class=mut>관리자 로그인</div>':""}${m2?`<div class=ok>${esc(m2)}</div>`:""}<div id=am class=err></div>
+function authV(adm,m2){const h0=location.hash.slice(1),gr=/^g[12]$/.test(h0)?h0[1]:"";
+ if(!adm&&!gr){$("#app").innerHTML=`<div class=box style="max-width:380px;margin:40px auto"><h1>🏫 반편성 도우미</h1><div class=err>접속할 수 없는 주소입니다.</div><div class=mut>안내받은 학년별 전용 주소로 접속하세요.</div></div>`;return}
+ $("#app").innerHTML=`<div class=box style="max-width:380px;margin:40px auto"><h1>🏫 반편성 도우미</h1>${adm?'<div class=mut>관리자 로그인</div>':`<div class=mut>${gr}학년 선생님 로그인</div>`}${m2?`<div class=ok>${esc(m2)}</div>`:""}<div id=am class=err></div>
  ${adm?"":`<input id=an autocomplete="off" name="teacher-display-name" placeholder="이름 (예: 홍길동)" value="${esc(localStorage.getItem("tname")||"")}" style="width:100%;margin-bottom:6px">`}
  <input id=ap type=password placeholder="${adm?"관리자":"선생님"} 비밀번호" style="width:100%;margin-bottom:6px"><button class=p id=ag2 style="width:100%">입장</button>
  ${adm?"":'<div class=mut style="margin-top:8px">이름은 특이사항·분리 학생을 등록할 때 누가 등록했는지 표시하는 데 쓰입니다.</div>'}</div>`;
  const go=async()=>{const pw=$("#ap").value,n=adm?"관리자":$("#an").value.trim();$("#am").textContent="";if(!n){$("#am").textContent="이름을 입력하세요.";return}if(!pw){$("#am").textContent="비밀번호를 입력하세요.";return}
   let error;for(const em of adm?[AEMAIL]:[TEMAIL]){({error}=await sb.auth.signInWithPassword({email:em,password:pw}));if(!error)break}if(error){$("#am").textContent="로그인 실패: "+error.message;return}
-  if(!adm)try{localStorage.setItem("tname",n.slice(0,20))}catch(e){}location.reload()};
+  if(!adm)try{localStorage.setItem("tname",n.slice(0,20));localStorage.setItem("tgrade",gr)}catch(e){}location.reload()};
  $("#ag2").onclick=go;$("#ap").onkeydown=e=>{if(e.key==="Enter")go()}}
+let LOGGED=false;
+window.addEventListener("hashchange",()=>{if(!LOGGED)init()});
+const doLogout=async()=>{try{await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,1500))])}catch(e){}try{localStorage.removeItem("tgrade");Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 async function init(){
  const h=location.hash.slice(1),{data:{session}}=await sb.auth.getSession();if(!session){authV(h==="admin");return}
  me=session.user.id;const{data:p,error:pe}=await sb.from("profiles").select("name,role").eq("id",me).maybeSingle();
  if(!p||!["teacher","admin"].includes(p.role)){await sb.auth.signOut();authV(h==="admin","접근 권한 확인 실패 · "+(pe?("오류: "+(pe.message||pe.code)):(p?("role="+p.role):"프로필 행을 읽지 못함 (id "+me.slice(0,8)+")")));return}
  isAdmin=p.role==="admin";GR=isAdmin?null:(TG[(session.user.email||"").toLowerCase()]||null);
  if(h==="admin"&&!isAdmin){await sb.auth.signOut();authV(true);return}
+ if(!isAdmin&&!GR){let tg="";try{tg=localStorage.getItem("tgrade")||""}catch(e){}if(!/^[12]$/.test(tg)){await sb.auth.signOut();authV(false);return}GR=[+tg]}
  if(isAdmin)myName="관리자";else{try{myName=localStorage.getItem("tname")||""}catch(e){}if(!myName){await sb.auth.signOut();authV(false);return}}
- db=mkDb();user={profiles:profs};dl={save:saveF};
+ LOGGED=true;db=mkDb();user={profiles:profs};dl={save:saveF};
  const sub=(n,f)=>db.collection(n).onSnapshot(s=>{f(s.docs);ver++;drawSoon()},e=>{msg="데이터 오류: "+(e.message||e.code);drawSoon()});
  sub("rosters",d=>{RR={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{RR[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  sub("sep",d=>{SS=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.a/10000))&&okG(Math.floor(+x.b/10000)))});
@@ -125,7 +131,7 @@ async function init(){
  if(isAdmin){try{DD=JSON.parse(localStorage.getItem("swdraft:"+me)||"[]")}catch(e){DD=[]}}
  sub("swaps",d=>{const l=d.map(x=>({id:x.id,...x.data()})).filter(w=>okG(+String(w.g).slice(1)));WW=l.filter(w=>!w.pin);WP=l.filter(w=>w.pin)});
  sub("plans",d=>{PP={};PM={};d.forEach(x=>{try{PP[x.id]=JSON.parse(x.data().json)}catch(e){}try{const q=x.data();PM[x.id]={test:!!q.test,sc:q.sc?JSON.parse(q.sc):null}}catch(e){}})});
- window.addEventListener("hashchange",()=>{tr.on=false;tr.id=null;selS=null;selA=1;toK=0;pinTrial=[];view="reg";trial=[];sel=null;cls=null;pick.clear();draw()});
+ window.addEventListener("hashchange",()=>{if(location.hash==="#admin"&&!isAdmin){doLogout();return}tr.on=false;tr.id=null;selS=null;selA=1;toK=0;pinTrial=[];view="reg";trial=[];sel=null;cls=null;pick.clear();draw()});
  document.addEventListener("focusout",()=>{if(dirty){dirty=false;setTimeout(draw,50)}});
 }
 
@@ -146,6 +152,7 @@ function draw(){
  const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id&&a.type!=="file"){dirty=true;return}
  const h=location.hash.slice(1),el=$("#app");
  scope(/^g\d$/.test(h)?+h[1]:h==="admin"?(window._ag==="g2"?2:1):null);
+ if(!/^g\d$/.test(h)&&h!=="admin"){location.hash=isAdmin?"admin":"g"+GR[0];return}
  if(GR&&/^g\d$/.test(h)&&!okG(+h[1])){location.hash="g"+GR[0];return}
  if(lockOn()){if(!/^g\d$/.test(h)||!pendN(+h[1])){location.hash="g"+pendG();return}view="memo";showW=false}
  let out=`<div class=topbar><span class=ttl>🏫 반편성 도우미</span>${h==="admin"?"<span class=ctx>관리자</span>":/^g\d$/.test(h)?`<span class=ctx>${h[1]}학년</span>`:""}<span class=who>${esc(myName)} <button id=lo>로그아웃</button></span></div><div class="mut">${msg?`<span class=err>${esc(msg)}</span>`:""}</div>`;
@@ -153,7 +160,7 @@ function draw(){
  else if(/^g\d$/.test(h))out+=gradeV(+h[1]);
  else out+=`<h1>🏫 반편성 도우미</h1><div class=box>학년을 선택하세요.<div class=tabs>${[1,2].filter(okG).map(g=>`<a href="#g${g}"><button>${g}학년${R["g"+g]?` (${R["g"+g].length}명)`:" (명렬 없음)"}</button></a>`).join("")}</div>${isAdmin?`<a href="#admin">관리자 페이지</a>`:""}</div>`;
  if(lockOn()&&!ack)out+=nagV();else if(/^g\d$/.test(h)&&view==="asg"&&testOn(h)&&!tAck[h])out+=tPopV(h);
- el.innerHTML=out;const tk=$("#tk");if(tk&&tk.dataset.g)tk.onclick=()=>{tAck[tk.dataset.g]=true;draw()};const nk=$("#nk");if(nk)nk.onclick=()=>{ack=true;view="memo";mtab="pend";draw();window.scrollTo(0,0)};$("#lo").onclick=async()=>{try{await Promise.race([sb.auth.signOut({scope:"local"}),new Promise(r=>setTimeout(r,1500))])}catch(e){}try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};if(h==="admin")bindAdmin();else if(/^g\d$/.test(h))bindGrade();
+ el.innerHTML=out;const tk=$("#tk");if(tk&&tk.dataset.g)tk.onclick=()=>{tAck[tk.dataset.g]=true;draw()};const nk=$("#nk");if(nk)nk.onclick=()=>{ack=true;view="memo";mtab="pend";draw();window.scrollTo(0,0)};$("#lo").onclick=doLogout;if(h==="admin")bindAdmin();else if(/^g\d$/.test(h))bindGrade();
 }
 /* ---------- 학년 페이지 ---------- */
 const emo=id=>tys(id).map(i=>EM[i]).join("");
@@ -162,8 +169,8 @@ const tys=id=>{if(!TYM){TYM={};F.forEach(f=>{(TYM[f.sid]=TYM[f.sid]||new Set()).
 const bg=id=>{const t=tys(id);if(!t.length)return"";const c=t.map(i=>`color-mix(in srgb,var(--c${i}) 28%,transparent)`);return`background:${c.length>1?`linear-gradient(90deg,${c.join(",")})`:c[0]}`};
 const nSep=id=>new Set(S.filter(s=>s.a===id||s.b===id).map(s=>s.a===id?s.b:s.a)).size;
 function legend(){return`<div class=tabs>${TY.map((t,i)=>`<span class=tg style="background:var(--c${i})" title="${t[1]}">${EM[i]}${t[0]}</span>`).join("")}<span class=tg style="background:var(--sep)">↔ 분리 학생 있음</span></div>`}
-function gradeV(g){const L=R["g"+g];if(!L)return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
- const lk=lockOn();return`${lk?"":'<a href="#">← 처음</a>'}<h1>${g}학년${view==="asg"&&testOn("g"+g)?' <span class=tg style="background:var(--c4)">테스트</span>':""}</h1><div class=ut><button class="${view==="reg"?"on":""}" data-v="reg" ${lk?"disabled":""}>특이사항·분리 학생 등록</button><button class="${view==="memo"?"on":""}" data-v="memo">메모·사유 입력${pendN(g)?`<span class=bdg>${pendN(g)}</span>`:""}</button><button class="bt ${view==="asg"?"on":""}" data-v="asg" ${lk?"disabled":""}>반편성 결과 확인 및 교환</button></div>${view==="asg"?tBanner(g):""}`+(view==="asg"?asgV(g):view==="memo"?memoV(g):regV(g))}
+function gradeV(g){const L=R["g"+g];if(!L)return`${isAdmin?'<a href="#admin">← 처음</a>':""}<h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
+ const lk=lockOn();return`${lk||!isAdmin?"":'<a href="#admin">← 처음</a>'}<h1>${g}학년${view==="asg"&&testOn("g"+g)?' <span class=tg style="background:var(--c4)">테스트</span>':""}</h1><div class=ut><button class="${view==="reg"?"on":""}" data-v="reg" ${lk?"disabled":""}>특이사항·분리 학생 등록</button><button class="${view==="memo"?"on":""}" data-v="memo">메모·사유 입력${pendN(g)?`<span class=bdg>${pendN(g)}</span>`:""}</button><button class="bt ${view==="asg"?"on":""}" data-v="asg" ${lk?"disabled":""}>반편성 결과 확인 및 교환</button></div>${view==="asg"?tBanner(g):""}`+(view==="asg"?asgV(g):view==="memo"?memoV(g):regV(g))}
 const gOf=id=>Math.floor(+id/10000),glab=x=>`${gOf(x.id)}학년 ${lab(x)}`;
 const rawIds=()=>new Set(Object.entries(RR).flatMap(([k,l])=>l.filter(x=>!NN[k]||NN[k][x.id]!==undefined).map(x=>x.id)));
 const pendF=g=>{const ids=rawIds();return FF.filter(f=>(!g||gOf(f.sid)===g)&&!NOMEMO.includes(f.t)&&!String(f.m||"").trim()&&ids.has(f.sid)&&own(f)).sort((a,b)=>String(a.sid).localeCompare(String(b.sid))||a.t-b.t)};
@@ -200,7 +207,7 @@ function bindM(){
  document.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>save(b.dataset.ms));
  document.querySelectorAll("[data-md]").forEach(b=>b.onclick=async()=>{const k=b.dataset.md;if(DC!==k){DC=k;draw();return}DC=null;delete MD[k];await del(k[0]==="f"?"flags":"sep",k.slice(2))})}
 function regV(g){
- const L=R["g"+g];if(!L)return`<a href="#">← 처음</a><h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
+ const L=R["g"+g];if(!L)return`${isAdmin?'<a href="#admin">← 처음</a>':""}<h1>${g}학년</h1><div class=box>명렬이 아직 등록되지 않았습니다. 관리자에게 문의하세요.</div>`;
  const cs=[...new Set(L.map(x=>x.c))].sort((a,b)=>a-b);if(!cs.includes(cls))cls=cs[0];
  const ms=L.filter(x=>x.c===cls).sort((a,b)=>a.n-b.n);
  return`${legend()}
@@ -577,7 +584,7 @@ function statV(g,has){const L=R[g]||[],n=+g.slice(1),st=N[g]?"나이스 등록�
 const pendQ=g=>W.filter(w=>w.g===g&&w.st==="p").length+PI.filter(w=>w.g===g&&w.st==="p").length;
 function adminV(){
  const g=window._ag==="g2"?"g2":"g1";window._ag=g;const n=+g.slice(1),has=!!R[g],pq=has?pendQ(g):0,at=has?(window._at=window._at||(pq?"3":"2")):"1",sh=k=>k===at?"":'style="display:none"',need=`<div class=box>${n}학년 명렬을 먼저 등록하세요. (① 준비 탭)</div>`;
- return`<a href="#">← 처음</a><h1>관리자 · ${n}학년</h1>
+ return`${isAdmin?'<a href="#admin">← 처음</a>':""}<h1>관리자 · ${n}학년</h1>
  <div class=tabs>${[1,2].map(k=>`<button class="${k===n?"on":""}" data-ag="g${k}">${k}학년</button>`).join("")}</div>
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
  ${statV(g,has)}
