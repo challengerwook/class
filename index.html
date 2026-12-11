@@ -316,7 +316,7 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
 }
 function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건 <button id=xn>현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
- <input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
+ <div style="margin-bottom:6px"><button id=tpN>📥 나이스 반편성 양식 받기</button> <span class=mut>(이전반·이전번호·성명은 채워져 있고, 새 반·번호를 적으면 됩니다)</span></div><input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 이름을 못 찾은 행 ${pn.bad.length}명${pn.bad.length?` (${esc(pn.bad.slice(0,8).join(", "))})`:""} · 배정이 없는 명렬 학생 ${pn.miss}명</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 const fT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const ord=w=>w.rt||w.at||0,byOrd=(x,y)=>ord(x)-ord(y)||String(x.id).localeCompare(String(y.id));
@@ -458,13 +458,13 @@ function adminV(){
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}${exportBox()}${resetBox()}`:`<div class=box>${n}학년 명렬이 아직 등록되지 않았습니다. 아래에서 먼저 ${n}학년 명렬을 등록하세요.</div>`}
  <div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
- <input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
- <div class=mut>파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
+ <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
+ <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
  <div class=box><h2>${n}학년 선생님께 보낼 링크</h2><div class=mut>이 사이트 주소 뒤에 #g${n} 을 붙인 주소입니다. 선생님은 이름과 비밀번호를 입력해 들어옵니다. ${n}학년 선생님 비밀번호로 들어오면 ${n}학년만 보입니다.</div>
  <input readonly onclick="this.select()" style="width:100%;margin-top:4px" value="${esc(location.href.split("#")[0])}#g${n}"></div>`;
 }
 function langBox(g){if(noSel(g))return"";const{j,c}=cntOf(g);
- return`<div class=box><h2>제2외국어(일본어·중국어) 확정 현황 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:4px">현재 명렬: 일본어 ${j}명 / 중국어 ${c}명</div><input type=file id=fl accept=".xlsx,.xls"><div>${pl?plV():""}</div><div class=mut>반·번호·이름이 일치하는 학생의 일본어/중국어 구분을 이 파일 기준으로 바꿉니다. 성적 등 다른 정보는 바뀌지 않습니다. 반영한 뒤에는 자체 반편성을 다시 실행하세요.</div></div>`}
+ return`<div class=box><h2>제2외국어(일본어·중국어) 확정 현황 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:4px">현재 명렬: 일본어 ${j}명 / 중국어 ${c}명</div><div style="margin-bottom:6px"><button id=tpL>📥 제2외국어 선택 양식 받기</button> <span class=mut>(등록된 명렬의 반·번호·성명이 채워져 있고, 선택과목 칸에 일본어/중국어만 적으면 됩니다)</span></div><input type=file id=fl accept=".xlsx,.xls"><div>${pl?plV():""}</div><div class=mut>반·번호·이름이 일치하는 학생의 일본어/중국어 구분을 이 파일 기준으로 바꿉니다. 성적 등 다른 정보는 바뀌지 않습니다. 반영한 뒤에는 자체 반편성을 다시 실행하세요.</div></div>`}
 function plV(){if(pl.err)return`<div class=err>${esc(pl.err)}</div>`;if(pl.done)return`<div class=ok>반영했습니다. 아래에서 자체 반편성을 다시 실행하세요.</div>`;
  const k=Object.keys(pl.map).length;
  return`<div>${k}명 매칭 (일본어 ${pl.j} / 중국어 ${pl.c}) · 현재 명렬과 다르게 바뀌는 학생 ${pl.chg}명 · 엑셀에 이름 없는 빈 번호 ${pl.blank}개</div>${pl.miss.length?`<div class=err>엑셀에서 찾지 못한 명렬 학생 ${pl.miss.length}명은 기존 구분을 유지합니다: ${esc(pl.miss.slice(0,8).map(x=>`${x.c}반 ${x.n}번 ${x.nm}`).join(", "))}${pl.miss.length>8?" …":""}</div>`:""}${pl.bad.length?`<div class=err>${pl.bad.slice(0,8).map(esc).join("<br>")}${pl.bad.length>8?"<br>…":""}</div>`:""}${k?`<button class=p id=svl style="margin-top:6px">이 내용으로 선택과목 반영</button>`:""}`}
@@ -499,8 +499,14 @@ function resV(r){if(!r)return"";const ns=noSel(r.g);const L=r.L,N=Math.max(...L.
  <div id=cd>${selCls?clsV(r,selCls):'<span class=mut>반을 클릭하면 학생 명단이 나옵니다.</span>'}</div></div>`}
 const rng=(a,f)=>{const n=Math.min(...a),m=Math.max(...a);return f?n.toFixed(1)+"~"+m.toFixed(1):n+"~"+m};
 function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map(x=>`<span class=row style="display:inline-flex;${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""}</span></span>`).join("")}
+async function tpl(kind){const g=window._ag||"g1",n=+g.slice(1),L=[...(R[g]||[])].sort((a,b)=>a.c-b.c||a.n-b.n),wb=XLSX.utils.book_new(),add=(a,nm,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,nm)};let f;
+ if(kind==="R"){add([["학년","반명","번호","성명","성별","생년월일"]],"명렬",[6,6,6,10,6,12]);add([["작성 안내"],["첫 번째 시트(명렬)에만 입력합니다. 1행 제목은 지우지 마세요."],["학년·반명·번호: 숫자만 (예: 2, 1, 3)"],["성별: 남/여 또는 1(남)/2(여)"],["생년월일: 예) 20120308 — 비워도 됩니다"],["학과(일본어/중국어)와 기준성적은 넣지 않습니다. 선택과목은 제2외국어 양식으로 따로 등록합니다."]],"작성안내",[80]);f=`${n}학년_명렬_양식.xlsx`}
+ else if(kind==="L"){add([["반","번호","성명","선택과목(일본어/중국어)"],...L.map(x=>[x.c,x.n,x.nm,x.d==="c"?"중국어":x.d==="j"?"일본어":""])],"제2외국어",[6,6,10,22]);f=`${n}학년_제2외국어_선택_양식.xlsx`}
+ else{add([["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],...L.map(x=>[n,"","",x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),"",n-1>0?n-1:"",x.c,x.n,""])],"반편성내역",[6,6,6,10,12,6,8,8,8,8,14]);f=`${n}학년_나이스_반편성_양식.xlsx`}
+ try{await dl.save({filename:f,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 function bindAdmin(){
  bindAdmin2();
+ [["tpR","R"],["tpL","L"],["tpN","N"]].forEach(([i,k])=>{const b=$("#"+i);if(b)b.onclick=()=>tpl(k)});
  document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;cfmReg=false;rst=false;draw()});
  document.querySelectorAll("[name=nc]").forEach(r=>r.onchange=()=>window._nc=+r.value);
  const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
@@ -514,19 +520,21 @@ function bindAdmin(){
 function parse(wb,gn){
  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""}),H=rows[0].map(h=>String(h).trim());
  const ix=(k,ex)=>H.findIndex(h=>ex?h===k:h.includes(k)),I={g:ix("학년",1),c:ix("반명"),n:ix("번호"),nm:ix("성명"),sx:ix("성별"),b:ix("생년"),d:ix("학과"),s:ix("성적")};
- const miss=Object.entries({학년:I.g,반명:I.c,번호:I.n,학생성명:I.nm,성별:I.sx,학과코드:I.d,기준성적:I.s}).filter(e=>e[1]<0).map(e=>e[0]);
+ const miss=Object.entries({학년:I.g,반명:I.c,번호:I.n,학생성명:I.nm,성별:I.sx}).filter(e=>e[1]<0).map(e=>e[0]);
+ const cell=(r,i)=>i<0?"":String(r[i]??"").trim(),sxOf=v=>{v=String(v).trim();return v===""?0:/^(1|남|남자|m)$/i.test(v)?1:/^(2|여|여자|f)$/i.test(v)?2:-1};
  if(miss.length)return{err:"열을 찾지 못했습니다: "+miss.join(", ")};
  const by={},seen=new Set(),w=[];let ign=0;
- rows.slice(1).forEach((r,i)=>{if(!String(r[I.nm]).trim())return;const g=+r[I.g],c=+r[I.c],n=+r[I.n],sx=+r[I.sx]||0;
-  if(!g||!c||!n||![0,1,2].includes(sx)){w.push(`${i+2}행: 학년·반·번호·성별 확인`);return}
+ rows.slice(1).forEach((r,i)=>{if(!String(r[I.nm]).trim())return;const g=+r[I.g],c=+r[I.c],n=+r[I.n],sx=sxOf(r[I.sx]);
+  if(!g||!c||!n){w.push(`${i+2}행: 학년·반·번호 확인`);return}if(sx<0){w.push(`${i+2}행: 성별은 남/여 또는 1/2로 적어 주세요`);return}
   if(gn&&g!==gn){ign++;return}
   const id=String(g*10000+c*100+n);if(seen.has(id)){w.push(`${i+2}행: 반·번호 중복`);return}seen.add(id);
-  (by[g]=by[g]||[]).push({id,c,n,nm:String(r[I.nm]).trim(),g:sx,b:String(r[I.b]),d:String(r[I.d]).trim().toLowerCase(),s:+r[I.s]||0})});
+  const nm=String(r[I.nm]).trim(),old=(R["g"+g]||[]).find(x=>x.id===id&&x.nm===nm);
+  (by[g]=by[g]||[]).push({id,c,n,nm,g:sx,b:cell(r,I.b),d:cell(r,I.d).toLowerCase()||(old?old.d:""),s:(I.s>=0?+r[I.s]:0)||(old?old.s:0)})});
  if(gn&&!by[gn])return{err:`이 파일에는 ${gn}학년 학생이 없습니다.`+(ign?` (다른 학년 ${ign}행은 무시됩니다)`:"")};
  if(ign)w.push(`${ign}행은 ${gn}학년이 아니라서 무시했습니다.`);
  return{by,w}}
 function pendV(){if(pend.err)return`<div class=err>${esc(pend.err)}</div>`;
- return Object.entries(pend.by).map(([g,l])=>`<div>${g}학년 · ${new Set(l.map(x=>x.c)).size}개 반 · ${l.length}명${g==1?"":` (일본어 ${l.filter(x=>x.d!=="c").length} / 중국어 ${l.filter(x=>x.d==="c").length})`} ${R["g"+g]?'<b class=err>기존 명렬을 교체합니다</b>':""}</div>`).join("")+(pend.w.length?`<div class=err>${pend.w.slice(0,5).map(esc).join("<br>")}${pend.w.length>5?"<br>…":""}</div>`:"")+`<button class=p id=svr>명렬 저장</button>`}
+ return Object.entries(pend.by).map(([g,l])=>`<div>${g}학년 · ${new Set(l.map(x=>x.c)).size}개 반 · ${l.length}명${g==1?"":l.some(x=>x.d)?` (일본어 ${l.filter(x=>x.d!=="c").length} / 중국어 ${l.filter(x=>x.d==="c").length})`:" · 선택과목은 명렬 저장 후 제2외국어 양식으로 등록하세요"} ${R["g"+g]?'<b class=err>기존 명렬을 교체합니다</b>':""}</div>`).join("")+(pend.w.length?`<div class=err>${pend.w.slice(0,5).map(esc).join("<br>")}${pend.w.length>5?"<br>…":""}</div>`:"")+`<button class=p id=svr>명렬 저장</button>`}
 /* ---------- 편성 알고리즘 ---------- */
 function plan(L,nJ,nC){
  const as={},adj={};S.forEach(s=>{(adj[s.a]=adj[s.a]||new Set()).add(s.b);(adj[s.b]=adj[s.b]||new Set()).add(s.a)});
