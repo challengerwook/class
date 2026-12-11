@@ -592,8 +592,9 @@ function plan(L,nJ,nC){
   C.forEach((m,i)=>m.forEach(x=>as[x.id]=off+i+1))}
  return as}
 /* ---------- 엑셀 ---------- */
-async function xlsxNeis(g,L){const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
- K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(",")]));
+async function xlsxNeis(g,L){const base=N[g]||(testOn(g)?PP[g]:null)||{},a={...base},lg={},nmOf=id=>(byId(id)||{}).nm||id;
+ W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;(lg[w.a]=lg[w.a]||[]).push(`${w.cb}반 ${nmOf(w.b)}와 교체 (원래 ${w.ca}반)`);(lg[w.b]=lg[w.b]||[]).push(`${w.ca}반 ${nmOf(w.a)}와 교체 (원래 ${w.cb}반)`)}});const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항","교환 기록"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
+ K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(","),(lg[x.id]||[]).join(" / ")]));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...K.flatMap(k=>rows[k])]),"전체");K.forEach(k=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...rows[k]]),k+"반"));
  try{await dl.save({filename:`${n}학년_현재_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 async function xlsx(r){
