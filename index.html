@@ -399,6 +399,39 @@ async function xlsxReg(){
  add([["학번","현재 반","번호","이름","유형","등록자","메모"],...fl],"특이사항");
  add([["학생A 학번","반","번호","이름","학생B 학번","반","번호","이름","사유","등록자"],...sp],"분리 학생");
  try{await dl.save({filename:`${(window._ag||"g1").slice(1)}학년_특이사항_분리학생_등록내역.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
+/* ---------- 분리 이력 (다음 학년도 이월) ---------- */
+let hp=null;
+const hk=x=>String(x??"").replace(/\s/g,""),hb=x=>String(x??"").replace(/\D/g,"").slice(-6);
+function histPairs(){const m={};S.forEach(s=>{const[a,b]=[s.a,s.b].sort(),k=a+"|"+b;(m[k]=m[k]||{a,b,r:new Set()});String(s.r||"").trim()&&m[k].r.add(String(s.r).trim())});return Object.values(m)}
+function histBox(g){const n=g.slice(1),P=histPairs(),nb=[...new Set(P.flatMap(p=>[p.a,p.b]))].filter(id=>!hb((byId(id)||{}).b)).length;
+ return`<div class=box><h2>같은 반 배정 금지 학생 이월 (다음 학년도 반편성용)</h2>
+ <div><b>① 내보내기</b> <button id=hx>${n}학년 분리 학생만 내보내기</button> <span class=mut>${P.length}쌍 · 특이사항은 포함하지 않습니다</span></div>
+ ${nb?`<div class=err>생년월일이 없는 학생이 ${nb}명 있습니다. 다음 해에는 이름만으로 대조하게 되니, 명렬에 생년월일을 넣어 다시 등록한 뒤 내보내면 정확합니다.</div>`:""}
+ <div style="margin-top:8px"><b>② 다음 해에 등록하기</b> <span class=mut>(작년에 내보낸 파일을 올리면 ${n}학년 명렬에서 이름·생년월일이 일치하는 학생끼리 분리 학생으로 등록합니다)</span></div>
+ <input type=file id=hf accept=".xlsx,.xls"><div>${hp?hpV():""}</div></div>`}
+function hpV(){if(hp.err)return`<div class=err>${esc(hp.err)}</div>`;if(hp.done)return`<div class=ok>${hp.done}쌍을 등록했습니다.</div>`;
+ const L=x=>`${x.c}반 ${x.n}번 ${x.nm}`;
+ return`<div>등록할 쌍 ${hp.ok.length} · 이미 등록됨 ${hp.dup} · 찾지 못함 ${hp.miss.length}</div>
+ ${hp.ok.filter(p=>p.weak).length?`<div class=err>생년월일 없이 이름만으로 찾은 쌍(확인 필요): ${esc(hp.ok.filter(p=>p.weak).map(p=>L(p.A)+" ↔ "+L(p.B)).join(", "))}</div>`:""}
+ ${hp.miss.length?`<div class=mut>찾지 못한 쌍(전학 등): ${esc(hp.miss.slice(0,10).join(", "))}${hp.miss.length>10?" …":""}</div>`:""}
+ ${hp.ok.length?`<button class=p id=hs>${hp.lab} ${hp.ok.length}쌍 등록</button>`:""}`}
+async function xlsxHist(){const g=window._ag||"g1",yr=new Date().getFullYear(),o=id=>byId(id)||{};
+ const rw=histPairs().map(p=>{const A=o(p.a),B=o(p.b);return[+g.slice(1),A.c??"",A.n??"",A.nm??"",A.b||"",sxl(A.g),B.c??"",B.n??"",B.nm??"",B.b||"",sxl(B.g),[...p.r].join(" / ")]});
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([["원학년","학생A 반","학생A 번호","학생A 이름","학생A 생년월일","학생A 성별","학생B 반","학생B 번호","학생B 이름","학생B 생년월일","학생B 성별","사유"],...rw]);
+ XLSX.utils.book_append_sheet(wb,ws,"분리이력");
+ try{await dl.save({filename:`${yr}_${g.slice(1)}학년_분리이력.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
+function parseHist(wb,g){const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""}),hi=rows.findIndex(r=>r.some(c=>hk(c)==="학생A이름"));
+ if(hi<0)return{err:"분리이력 파일 형식이 아닙니다. (내보내기로 받은 파일을 올려 주세요)"};
+ const H=rows[hi].map(hk),c=k=>H.indexOf(k),L=R[g]||[];
+ const find=(nm,b)=>{nm=hk(nm);b=hb(b);const same=L.filter(x=>hk(x.nm)===nm);if(b){const e=same.filter(x=>hb(x.b)===b);if(e.length===1)return{x:e[0]};if(e.length)return null}
+  return same.length===1&&(!b||!hb(same[0].b))?{x:same[0],weak:1}:null};
+ const ok=[],miss=[],seen=new Set();let dup=0,sg=0;
+ rows.slice(hi+1).forEach(r=>{const an=r[c("학생A이름")],bn=r[c("학생B이름")];if(!hk(an)||!hk(bn))return;sg=sg||+r[c("원학년")]||0;
+  const A=find(an,r[c("학생A생년월일")]),B=find(bn,r[c("학생B생년월일")]);if(!A||!B||A.x.id===B.x.id){miss.push(`${hk(an)}↔${hk(bn)}`);return}
+  const[a,b]=[A.x.id,B.x.id].sort(),k=a+"|"+b;if(seen.has(k))return;seen.add(k);
+  if(SS.some(s=>s.u==="hist"&&[s.a,s.b].sort().join("|")===k)){dup++;return}
+  ok.push({a,b,A:A.x,B:B.x,weak:A.weak||B.weak,r:String(r[c("사유")]||"").trim()})});
+ return{ok,miss,dup,lab:`${sg||"이전"}학년 분리이력`}}
 function resetBox(){return`<div class=box><h2>${(window._ag||"g1").slice(1)}학년 데이터 초기화</h2>${rst?`<span class=err>${(window._ag||"g1").slice(1)}학년에서 선생님들이 등록한 분리 학생 ${S.length}건·특이사항 ${F.length}건이 모두 삭제됩니다. (다른 학년은 그대로입니다) 되돌릴 수 없습니다.</span> <button class=p id=rs2 style="background:var(--c2);border-color:var(--c2)">정말 삭제</button> <button id=rs0>취소</button>`:`<button id=rs1>특이사항·분리 학생 등록 초기화</button>`}<div class=mut>명렬, 나이스 배정, 교환 내역과 다른 학년의 등록은 유지됩니다.</div></div>`}
 function parseNeis(wb,L){const as={},bad=[],byNB={},byCN={},byN={},byI={};L.forEach(x=>{byI[x.id]=x;byNB[x.nm+"|"+x.b.replace(/\D/g,"")]=x;byCN[x.nm+"|"+x.c+"|"+x.n]=x;(byN[x.nm]=byN[x.nm]||[]).push(x)});
  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""}),hi=rows.findIndex(r=>r.some(c=>String(c).includes("성명")||String(c).trim()==="이름"));if(hi<0)return;
@@ -416,6 +449,9 @@ function bindAdmin2(){const g=window._ag;
  document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
  const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
+ const hx=$("#hx");if(hx)hx.onclick=xlsxHist;
+ const hf=$("#hf");if(hf)hf.onchange=async()=>{const f=hf.files[0];if(!f)return;try{hp=parseHist(XLSX.read(await f.arrayBuffer(),{type:"array"}),window._ag)}catch(e){hp={err:e.message}}draw()};
+ const hs=$("#hs");if(hs)hs.onclick=async()=>{hs.disabled=true;hs.textContent="등록 중…";let k=0;for(const p of hp.ok){if(await put("sep",`${p.a}_${p.b}_hist_${Date.now().toString(36)}${k}`,{a:p.a,b:p.b,u:"hist",n:hp.lab,r:`[${hp.lab}] ${p.r||"사유 없음"}${p.weak?" (이름만 일치·확인 필요)":""}`}))k++}hp={done:k};draw()};
  document.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{admC=b.dataset.ac==="sep"?"sep":+b.dataset.ac;draw()});
  const fl=$("#fl");if(fl)fl.onchange=async()=>{const f=fl.files[0];if(!f)return;try{pl=parseLang(XLSX.read(await f.arrayBuffer(),{type:"array"}),RR[g]||[],+g.slice(1))}catch(e){pl={err:e.message}}draw()};
  const svl=$("#svl");if(svl)svl.onclick=async()=>{const m=pl.map;await put("rosters",g,{json:JSON.stringify((RR[g]||[]).map(x=>m[x.id]?{...x,d:m[x.id]}:x)),grade:+g.slice(1)});pl={done:true};cur=null;draw()};
@@ -456,7 +492,7 @@ function adminV(){
  <button id=run>반 편성 실행 / 다시 편성</button> <button class=p id=reg style="background:var(--c4);border-color:var(--c4);font-size:15px;padding:6px 14px">🧪 연습용 반배정 등록하기</button> <span id=st class=mut></span>
  ${cfmReg?`<div class=sepbox style="margin-top:8px"><b class=err>⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있습니다.</b><div>연습용으로 등록하면 나이스 배정과 교환 내역이 삭제되고, 선생님 화면이 연습용(테스트) 배정으로 바뀝니다.</div><button class=p id=reg2>그래도 연습용으로 등록</button> <button id=reg0>취소</button></div>`:""}
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
- ${neisBox(g)}${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}${exportBox()}${resetBox()}`:`<div class=box>${n}학년 명렬이 아직 등록되지 않았습니다. 아래에서 먼저 ${n}학년 명렬을 등록하세요.</div>`}
+ ${neisBox(g)}${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}${exportBox()}${histBox(g)}${resetBox()}`:`<div class=box>${n}학년 명렬이 아직 등록되지 않았습니다. 아래에서 먼저 ${n}학년 명렬을 등록하세요.</div>`}
  <div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
@@ -507,7 +543,7 @@ async function tpl(kind){const g=window._ag||"g1",n=+g.slice(1),L=[...(R[g]||[])
 function bindAdmin(){
  bindAdmin2();
  [["tpR","R"],["tpL","L"],["tpN","N"]].forEach(([i,k])=>{const b=$("#"+i);if(b)b.onclick=()=>tpl(k)});
- document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;cfmReg=false;rst=false;draw()});
+ document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;hp=null;cfmReg=false;rst=false;draw()});
  document.querySelectorAll("[name=nc]").forEach(r=>r.onchange=()=>window._nc=+r.value);
  const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
