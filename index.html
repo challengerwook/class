@@ -609,7 +609,7 @@ function adminV(){
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}`:need}</div>
  <div ${sh("3")}>${has?`${selBar(g)}${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}`:need}</div>
- <div ${sh("4")}>${has?`<div class=box><h2>나이스 반배정 내보내기 (${n}학년)</h2>${N[g]?`<div>승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건까지 반영한 현재 배정을 나이스 반편성 양식 순서로 내려받습니다. <button class=p id=xn>📥 현재 배정 엑셀 다운로드</button></div>`:`<div class=mut>나이스 반배정이 아직 등록되지 않았습니다. (② 반배정 탭에서 등록)</div>`}</div>${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}</div>`:need}</div>`;
+ <div ${sh("4")}>${has?`<div class=box><h2>${testOn(g)?"🧪 연습용":"나이스"} 반배정 내보내기 (${n}학년)</h2>${N[g]||testOn(g)?`<div>승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건까지 반영한 현재 배정을 나이스 반편성 양식 순서로 내려받습니다. <button class=p id=xn>📥 ${testOn(g)?"연습용":"현재"} 배정 엑셀 다운로드</button></div>`:`<div class=mut>등록된 배정이 없습니다. (② 반배정 탭에서 나이스 파일 또는 연습용 반배정을 등록)</div>`}</div>${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}</div>`:need}</div>`;
 }
 function langBox(g){if(noSel(g))return"";const{j,c}=cntOf(g);
  return`<div class=box><h2>제2외국어(일본어·중국어) 확정 현황 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:4px">현재 명렬: 일본어 ${j}명 / 중국어 ${c}명</div><div style="margin-bottom:6px"><button id=tpL>📥 제2외국어 선택 양식 받기</button> <span class=mut>(등록된 명렬의 반·번호·성명이 채워져 있고, 선택과목 칸에 일본어/중국어만 적으면 됩니다)</span></div><input type=file id=fl accept=".xlsx,.xls"><div>${pl?plV():""}</div><div class=mut>반·번호·이름이 일치하는 학생의 일본어/중국어 구분을 이 파일 기준으로 바꿉니다. 성적 등 다른 정보는 바뀌지 않습니다. 반영한 뒤에는 자체 반편성을 다시 실행하세요.</div></div>`}
@@ -734,7 +734,7 @@ async function xlsxNeis(g,L){const base=N[g]||(testOn(g)?PP[g]:null)||{},a={...b
  W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;(lg[w.a]=lg[w.a]||[]).push(`${w.cb}반 ${nmOf(w.b)}와 교체 (원래 ${w.ca}반)`);(lg[w.b]=lg[w.b]||[]).push(`${w.ca}반 ${nmOf(w.a)}와 교체 (원래 ${w.cb}반)`)}});const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항","교환 기록"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
  K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(","),(lg[x.id]||[]).join(" / ")]));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...K.flatMap(k=>rows[k])]),"전체");K.forEach(k=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...rows[k]]),k+"반"));
- try{await dl.save({filename:`${n}학년_현재_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
+ try{await dl.save({filename:`${n}학년_${testOn(g)?"연습용":"현재"}_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 async function xlsx(r){
  const wb=XLSX.utils.book_new(),hd=["새 반","구분","현재 반","현재 번호","학번","이름","성별","생년월일","기준성적","특이사항"];
  const rw=x=>[x.nc,Math.floor(+x.id/10000)===1?"":(x.d==="c"?"중국어":"일본어"),x.c,x.n,x.id,x.nm,sxl(x.g),x.b,x.s,tys(x.id).map(i=>TY[i][0]).join(",")];
