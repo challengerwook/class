@@ -661,7 +661,9 @@ function bindAdmin(){
  document.querySelectorAll("[name=nc]").forEach(r=>r.onchange=()=>window._nc=+r.value);
  const tps=$("#tpS");if(tps)tps.onclick=()=>tpl("S");
   const sf=$("#sf");if(sf)sf.onchange=async()=>{const f=sf.files[0];if(f)await regScore(window._ag,f)};
-  const rb=$("#runb");if(rb)rb.onclick=()=>{const g=window._ag,n=(RR[g]||R[g]).filter(x=>!x.s).length;if(n){$("#st").innerHTML=`<b class=err>기준성적이 없는 학생이 ${n}명 있습니다. 먼저 기준성적을 등록해 주세요.</b>`;return}$("#st").textContent="편성 중…";setTimeout(()=>{cur=runBal(g);selCls=null;draw()},30)};
+  const rb=$("#runb");if(rb)rb.onclick=()=>{const g=window._ag,n=(RR[g]||R[g]).filter(x=>!x.s).length;if(n){$("#st").innerHTML=`<b class=err>기준성적이 없는 학생이 ${n}명 있습니다. 먼저 기준성적을 등록해 주세요.</b>`;return}$("#st").textContent="편성 중…";setTimeout(()=>{const r=runBal(g);selCls=null;if(!r||!r.bad.length){cur=r;draw();return}
+    cur=null;$("#out").innerHTML="";$("#reg").disabled=true;$("#st").innerHTML=`<div class=sepbox><b class=err>⚠ 분리 학생을 모두 떼어 놓는 편성을 찾지 못했습니다. 아래 ${r.bad.length}쌍이 같은 반이 됩니다.</b><div>${r.bad.map(esc).join("<br>")}</div><button id=force>확인했습니다. 이대로 반편성</button></div>`;
+    $("#force").onclick=()=>{cur=r;draw()}},30)};
   const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
  const rg=$("#reg");if(rg)rg.onclick=()=>{if(NN[window._ag]){cfmReg=true;draw()}else doReg(window._ag)};
@@ -695,16 +697,27 @@ function plan(L,nJ,nC){
  for(const [M,k,off] of groups){if(!M.length||!k)continue;
   const n=M.length,pB=M.filter(x=>x.g==1).length/n,mu=M.reduce((a,x)=>a+x.s,0)/n,sd=Math.sqrt(M.reduce((a,x)=>a+(x.s-mu)**2,0)/n)||1,pT=TI.map(i=>M.filter(x=>tys(x.id).includes(i)).length/n);
   const T=M.map(x=>tys(x.id)),sh=[...M].sort(()=>Math.random()-.5).sort((a,b)=>b.s-a.s);
-  const C=Array.from({length:k},()=>[]);sh.forEach((x,i)=>{const r=Math.floor(i/k);C[r%2?k-1-i%k:i%k].push(x)});
+  const C=Array.from({length:k},()=>[]);const col=colorSep(M,adj,k),cnt=(m,x)=>m.filter(y=>adj[x.id]?.has(y.id)).length;
+   /* 분리 학생을 먼저 겹치지 않게 앉히고, 나머지는 인원이 적은 반부터 채움 */
+   if(col)sh.forEach(x=>{if(x.id in col)C[col[x.id]].push(x)});
+   sh.forEach(x=>{if(col&&x.id in col)return;const best=C.map((m,i)=>[cnt(m,x),m.length,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])[0];C[best[2]].push(x)});
+   const vio=m=>m.reduce((a,x)=>a+cnt(m,x),0);
   const cost=m=>{const s=m.length,ids=new Set(m.map(x=>x.id));let b=0,sum=0,t=TI.map(()=>0),pc={},sp=0;
    m.forEach(x=>{if(x.g==1)b++;sum+=x.s;tys(x.id).forEach(i=>t[i]++);pc[x.pc]=(pc[x.pc]||0)+1;(adj[x.id]||[]).forEach(p=>{if(ids.has(p))sp++})});
    let v=3*(b-s*pB)**2+.6*((sum-s*mu)/sd)**2+1000*sp/2;t.forEach((c,i)=>v+=2*(c-s*pT[i])**2);Object.values(pc).forEach(c=>v+=c*(c-1)/2*.8);return v};
   M.forEach(x=>x.pc=x.c);
   if(k>1)for(let it=0;it<60000;it++){const a=Math.random()*k|0,b=Math.random()*k|0;if(a===b)continue;const i=Math.random()*C[a].length|0,j=Math.random()*C[b].length|0;
-   const A=C[a],B=C[b],x=A[i],y=B[j],before=cost(A)+cost(B);A[i]=y;B[j]=x;if(cost(A)+cost(B)>before){A[i]=x;B[j]=y}}
+   const A=C[a],B=C[b],x=A[i],y=B[j],v0=vio(A)+vio(B),before=cost(A)+cost(B);A[i]=y;B[j]=x;const dv=vio(A)+vio(B)-v0;if(dv>0||(!dv&&cost(A)+cost(B)>before)){A[i]=x;B[j]=y}}
   C.forEach((m,i)=>m.forEach(x=>as[x.id]=off+i+1))}
  return as}
-function runBal(g){const{N,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?N:0),B=(RR[g]||R[g]).map(x=>({...x})),as=plan(B.map(x=>({...x})),N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true}return r}
+/* 분리 학생끼리 겹치지 않는 반 번호 찾기. 못 찾으면 null */
+function colorSep(M,adj,k){const ids=new Set(M.map(x=>x.id)),nb={};M.forEach(x=>{const a=[...(adj[x.id]||[])].filter(p=>p!==x.id&&ids.has(p));if(a.length)nb[x.id]=a});
+ const V=Object.keys(nb);for(let t=0;t<20;t++){const col={},size=Array(k).fill(0);let steps=0;
+  const go=()=>{if(++steps>20000)return false;let pick=null,used,key=-1;for(const v of V){if(v in col)continue;const u=new Set(nb[v].map(p=>col[p]).filter(c=>c!==undefined)),q=u.size*1000+nb[v].length;if(q>key){key=q;pick=v;used=u}}
+   if(pick===null)return true;for(const c of [...Array(k).keys()].filter(c=>!used.has(c)).sort((a,b)=>size[a]-size[b]||Math.random()-.5)){col[pick]=c;size[c]++;if(go())return true;delete col[pick];size[c]--}return false};
+  if(go())return col}
+ return null}
+function runBal(g){const{N,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?N:0),B=(RR[g]||R[g]).map(x=>({...x})),as=plan(B.map(x=>({...x})),N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
 /* ---------- 기준성적 등록 ---------- */
 let scMsg="";
 function scBox(g){const L=RR[g]||R[g],n=L.filter(x=>x.s).length;return`<div class=box><h2>기준성적 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:6px">등록 ${n}명 / 전체 ${L.length}명. 600~1200 사이, 높을수록 좋은 성적입니다.</div><div style="margin-bottom:6px"><button id=tpS>📥 기준성적 양식 받기</button></div><label>작성한 파일 올리기 <input type=file id=sf accept=".xlsx,.xls"></label>${scMsg}</div>`}
