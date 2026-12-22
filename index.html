@@ -696,7 +696,7 @@ function plan(L,nJ,nC){
  const groups=[[L.filter(x=>x.d!=="c"),nJ,0],[L.filter(x=>x.d==="c"),nC,nJ]];
  for(const [M,k,off] of groups){if(!M.length||!k)continue;
   const n=M.length,pB=M.filter(x=>x.g==1).length/n,mu=M.reduce((a,x)=>a+x.s,0)/n,sd=Math.sqrt(M.reduce((a,x)=>a+(x.s-mu)**2,0)/n)||1,pT=TI.map(i=>M.filter(x=>tys(x.id).includes(i)).length/n);
-  const T=M.map(x=>tys(x.id)),sh=[...M].sort(()=>Math.random()-.5).sort((a,b)=>b.s-a.s);
+  const pE=M.filter(x=>othF(x.id)).length/n,T=M.map(x=>tys(x.id)),sh=[...M].sort(()=>Math.random()-.5).sort((a,b)=>b.s-a.s);
   const C=Array.from({length:k},()=>[]);const col=colorSep(M,adj,k),cnt=(m,x)=>m.filter(y=>adj[x.id]?.has(y.id)).length;
    /* 분리 학생을 먼저 겹치지 않게 앉히고, 나머지는 인원이 적은 반부터 채움 */
    if(col)sh.forEach(x=>{if(x.id in col)C[col[x.id]].push(x)});
@@ -704,7 +704,7 @@ function plan(L,nJ,nC){
    const vio=m=>m.reduce((a,x)=>a+cnt(m,x),0);
   const cost=m=>{const s=m.length,ids=new Set(m.map(x=>x.id));let b=0,sum=0,t=TI.map(()=>0),pc={},sp=0;
    m.forEach(x=>{if(x.g==1)b++;sum+=x.s;tys(x.id).forEach(i=>t[i]++);pc[x.pc]=(pc[x.pc]||0)+1;(adj[x.id]||[]).forEach(p=>{if(ids.has(p))sp++})});
-   let v=3*(b-s*pB)**2+.6*((sum-s*mu)/sd)**2+1000*sp/2;t.forEach((c,i)=>v+=2*(c-s*pT[i])**2);Object.values(pc).forEach(c=>v+=c*(c-1)/2*.8);return v};
+   let v=3*(b-s*pB)**2+.6*((sum-s*mu)/sd)**2+1000*sp/2;t.forEach((c,i)=>v+=2*(c-s*pT[i])**2);v+=6*(m.filter(x=>othF(x.id)).length-s*pE)**2;Object.values(pc).forEach(c=>v+=c*(c-1)/2*.8);return v};
   M.forEach(x=>x.pc=x.c);
   if(k>1)for(let it=0;it<60000;it++){const a=Math.random()*k|0,b=Math.random()*k|0;if(a===b)continue;const i=Math.random()*C[a].length|0,j=Math.random()*C[b].length|0;
    const A=C[a],B=C[b],x=A[i],y=B[j],v0=vio(A)+vio(B),before=cost(A)+cost(B);A[i]=y;B[j]=x;const dv=vio(A)+vio(B)-v0;if(dv>0||(!dv&&cost(A)+cost(B)>before)){A[i]=x;B[j]=y}}
