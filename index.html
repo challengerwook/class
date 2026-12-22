@@ -601,9 +601,10 @@ function adminV(){
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
  <div class=box><h2>${n}학년 선생님께 보낼 링크</h2><div class=mut>이 사이트 주소 뒤에 #g${n} 을 붙인 주소입니다. 선생님은 이름과 비밀번호를 입력해 들어옵니다. ${n}학년 선생님 비밀번호로 들어오면 ${n}학년만 보입니다.</div>
  <input readonly onclick="this.select()" style="width:100%;margin-top:4px" value="${esc(location.href.split("#")[0])}#g${n}"></div></div>
- <div ${sh("2")}>${has?`<div class=box><h2>자체 반 편성 (테스트·연습용)</h2><div class=mut style="margin-bottom:4px">연습용이라 <b>선택과목(일본어/중국어)만 고려</b>하고 성별·작년 반·특이사항·분리 학생은 고려하지 않고 무작위로 편성합니다. 그래서 몰린 반이 자연스럽게 생깁니다.</div>${testOn(g)?`<div class=sepbox><b>🧪 테스트용 반편성이 선생님들에게 공개 중입니다.</b><div class=mut style="color:inherit">선생님 화면에 "테스트용" 안내가 표시됩니다. 아래 나이스 반배정 파일을 저장하면 안내가 모두 사라집니다. <button id=dtp>테스트 반편성 내리기</button></div></div>`:`<div class=mut>${NN[g]?"⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있어, 선생님 화면에는 나이스 배정이 보이고 테스트 표시도 없습니다. ":""}<b>🧪 연습용 반배정 등록하기</b>를 누르면 지금 편성 결과(없으면 새로 편성)가 선생님들에게 테스트용으로 공개되고, 기준성적은 랜덤으로 들어갑니다. 나이스 파일을 등록하면 해제됩니다.</div>`}
- <div id=opts style="margin:8px 0">${optsV(g)}</div>
- <button id=run>반 편성 실행 / 다시 편성</button> <button class=p id=reg style="background:var(--c4);border-color:var(--c4);font-size:15px;padding:6px 14px">🧪 연습용 반배정 등록하기</button> <span id=st class=mut></span>
+ <div ${sh("2")}>${has?`${scBox(g)}<div class=box><h2>자체 반 편성 (테스트·연습용)</h2><div class=mut style="margin-bottom:4px">무작위 반편성은 연습용이라 <b>선택과목(일본어/중국어)만 고려</b>하고 성별·작년 반·특이사항·분리 학생은 고려하지 않고 무작위로 편성합니다. 그래서 몰린 반이 자연스럽게 생깁니다.</div>${testOn(g)?`<div class=sepbox><b>🧪 테스트용 반편성이 선생님들에게 공개 중입니다.</b><div class=mut style="color:inherit">선생님 화면에 "테스트용" 안내가 표시됩니다. 아래 나이스 반배정 파일을 저장하면 안내가 모두 사라집니다. <button id=dtp>테스트 반편성 내리기</button></div></div>`:`<div class=mut>${NN[g]?"⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있어, 선생님 화면에는 나이스 배정이 보이고 테스트 표시도 없습니다. ":""}<b>🧪 연습용 반배정 등록하기</b>를 누르면 지금 편성 결과(없으면 새로 편성)가 선생님들에게 테스트용으로 공개되고, 기준성적은 랜덤으로 들어갑니다. 나이스 파일을 등록하면 해제됩니다.</div>`}
+ <div class=mut>균등 반편성은 등록한 기준성적, 성별, 선택과목(2학년), 분리 학생, 작년 반, 특이사항, 운동부를 모두 고려합니다.</div>
+  <div id=opts style="margin:8px 0">${optsV(g)}</div>
+ <button id=run>무작위 반편성</button> <button class=p id=runb>균등 반편성</button> <button class=p id=reg style="background:var(--c4);border-color:var(--c4);font-size:15px;padding:6px 14px">🧪 연습용 반배정 등록하기</button> <span id=st class=mut></span>
  ${cfmReg?`<div class=sepbox style="margin-top:8px"><b class=err>⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있습니다.</b><div>연습용으로 등록하면 나이스 배정과 교환 내역이 삭제되고, 선생님 화면이 연습용(테스트) 배정으로 바뀝니다.</div><button class=p id=reg2>그래도 연습용으로 등록</button> <button id=reg0>취소</button></div>`:""}
  <div id=out>${cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}`:need}</div>
@@ -639,7 +640,7 @@ function resV(r){if(!r)return"";const ns=noSel(r.g);const L=r.L,N=Math.max(...L.
  const rows=[];for(let k=1;k<=N;k++){const m=L.filter(x=>x.nc===k);rows.push({e:m.filter(x=>othF(x.id)).length,k,m,d:m[0]?.d==="c"?"중":"일",b:m.filter(x=>x.g==1).length,av:m.reduce((a,x)=>a+x.s,0)/(m.length||1),t:TI.map(i=>m.filter(x=>tys(x.id).includes(i)).length)})}
  const mx=i=>Math.max(...rows.map(r=>r.t[i]),1);
  return`<div style="margin-top:10px"><b class="${new Set(sep.map(s=>s.a+s.b)).size?"err":"ok"}">같은 반에 배정된 분리 학생 쌍: ${new Set(sep.map(s=>s.a+s.b)).size}건</b>
- ${r===cur?`<div class=mut>🧪 기준성적은 랜덤으로 만든 값입니다. 위의 <b>연습용 반배정 등록하기</b>를 누르면 선생님들에게 공개됩니다.</div>`:""}<div><button id=xl>엑셀 다운로드</button></div>
+ ${r===cur&&!r.bal?`<div class=mut>🧪 기준성적은 랜덤으로 만든 값입니다. 위의 <b>연습용 반배정 등록하기</b>를 누르면 선생님들에게 공개됩니다.</div>`:""}<div><button id=xl>엑셀 다운로드</button></div>
  <div class=sc><table><tr><th>반${noSel(r.g)?"":"<th>구분"}<th>인원<th>남<th>여<th>평균성적${TY.map((t,i)=>`<th style="color:var(--c${i})">${t[0]}`).join("")}<th>기타 합계</tr>
  ${rows.map(r=>`<tr data-k="${r.k}" style="cursor:pointer"><td>${r.k}${ns?"":`<td>${r.d}`}<td>${r.m.length}<td>${r.b}<td>${r.m.length-r.b}<td>${r.av.toFixed(1)}${r.t.map((v,i)=>`<td style="background:color-mix(in srgb,var(--c${i}) ${Math.round(v/mx(i)*40)}%,transparent)">${v}`).join("")}<td>${r.e}</tr>`).join("")}
  <tr><th colspan=${noSel(r.g)?1:2}>최소~최대<th>${rng(rows.map(r=>r.m.length))}<th>${rng(rows.map(r=>r.b))}<th>${rng(rows.map(r=>r.m.length-r.b))}<th>${rng(rows.map(r=>r.av),1)}${TI.map(i=>`<th>${rng(rows.map(r=>r.t[i]))}`).join("")}<th>${rng(rows.map(r=>r.e))}</tr></table></div>
@@ -647,7 +648,8 @@ function resV(r){if(!r)return"";const ns=noSel(r.g);const L=r.L,N=Math.max(...L.
 const rng=(a,f)=>{const n=Math.min(...a),m=Math.max(...a);return f?n.toFixed(1)+"~"+m.toFixed(1):n+"~"+m};
 function clsV(r,k){return`<h2>${k}반</h2>`+r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map(x=>`<span class=row style="display:inline-flex;${bg(x.id)}">${esc(x.nm)}${emo(x.id)} <span class=mut>${sxl(x.g)} ${lgl(x)} ${x.s||""}</span></span>`).join("")}
 async function tpl(kind){const g=window._ag||"g1",n=+g.slice(1),L=[...(R[g]||[])].sort((a,b)=>a.c-b.c||a.n-b.n),wb=XLSX.utils.book_new(),add=(a,nm,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,nm)};let f;
- if(kind==="R"){add([["학년","반명","번호","성명","성별","생년월일"]],"명렬",[6,6,6,10,6,12]);add([["작성 안내"],["첫 번째 시트(명렬)에만 입력합니다. 1행 제목은 지우지 마세요."],["학년·반명·번호: 숫자만 (예: 2, 1, 3)"],["성별: 남/여 또는 1(남)/2(여)"],["생년월일: 예) 20120308 — 비워도 됩니다"],["학과(일본어/중국어)와 기준성적은 넣지 않습니다. 선택과목은 제2외국어 양식으로 따로 등록합니다."]],"작성안내",[80]);f=`${n}학년_명렬_양식.xlsx`}
+ if(kind==="S"){add([["반","번호","성명","기준성적"],...[...(RR[g]||R[g])].sort((a,b)=>a.c-b.c||a.n-b.n).map(x=>[x.c,x.n,x.nm,x.s||""])],"기준성적",[6,6,10,10]);f=`${n}학년_기준성적_양식.xlsx`}
+  else if(kind==="R"){add([["학년","반명","번호","성명","성별","생년월일"]],"명렬",[6,6,6,10,6,12]);add([["작성 안내"],["첫 번째 시트(명렬)에만 입력합니다. 1행 제목은 지우지 마세요."],["학년·반명·번호: 숫자만 (예: 2, 1, 3)"],["성별: 남/여 또는 1(남)/2(여)"],["생년월일: 예) 20120308 — 비워도 됩니다"],["학과(일본어/중국어)와 기준성적은 넣지 않습니다. 선택과목은 제2외국어 양식으로 따로 등록합니다."]],"작성안내",[80]);f=`${n}학년_명렬_양식.xlsx`}
  else if(kind==="L"){add([["반","번호","성명","선택과목(일본어/중국어)"],...L.map(x=>[x.c,x.n,x.nm,x.d==="c"?"중국어":x.d==="j"?"일본어":""])],"제2외국어",[6,6,10,22]);f=`${n}학년_제2외국어_선택_양식.xlsx`}
  else{add([["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항"],...L.map(x=>[n+1,"","",x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),"",n,x.c,x.n,""])],"반편성내역",[6,6,6,10,12,6,8,8,8,8,14]);f=`${n}학년_나이스_반편성_양식.xlsx`}
  try{await dl.save({filename:f,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
@@ -655,9 +657,12 @@ function bindAdmin(){
  bindAdmin2();
  [["tpR","R"],["tpL","L"],["tpN","N"]].forEach(([i,k])=>{const b=$("#"+i);if(b)b.onclick=()=>tpl(k)});
  document.querySelectorAll("[data-at]").forEach(b=>b.onclick=()=>{window._at=b.dataset.at;draw();window.scrollTo(0,0)});
- document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;window._at=null;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;hp=null;cfmReg=false;rst=false;draw()});
+ document.querySelectorAll("[data-ag]").forEach(b=>b.onclick=()=>{window._ag=b.dataset.ag;scMsg="";window._at=null;cur=null;selCls=null;pn=null;pend=null;window._lg=null;pl=null;hp=null;cfmReg=false;rst=false;draw()});
  document.querySelectorAll("[name=nc]").forEach(r=>r.onchange=()=>window._nc=+r.value);
- const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
+ const tps=$("#tpS");if(tps)tps.onclick=()=>tpl("S");
+  const sf=$("#sf");if(sf)sf.onchange=async()=>{const f=sf.files[0];if(f)await regScore(window._ag,f)};
+  const rb=$("#runb");if(rb)rb.onclick=()=>{const g=window._ag,n=(RR[g]||R[g]).filter(x=>!x.s).length;if(n){$("#st").innerHTML=`<b class=err>기준성적이 없는 학생이 ${n}명 있습니다. 먼저 기준성적을 등록해 주세요.</b>`;return}$("#st").textContent="편성 중…";setTimeout(()=>{cur=runBal(g);selCls=null;draw()},30)};
+  const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
  const rg=$("#reg");if(rg)rg.onclick=()=>{if(NN[window._ag]){cfmReg=true;draw()}else doReg(window._ag)};
  const rg2=$("#reg2");if(rg2)rg2.onclick=()=>doReg(window._ag);const rg0=$("#reg0");if(rg0)rg0.onclick=()=>{cfmReg=false;draw()};
@@ -699,6 +704,17 @@ function plan(L,nJ,nC){
    const A=C[a],B=C[b],x=A[i],y=B[j],before=cost(A)+cost(B);A[i]=y;B[j]=x;if(cost(A)+cost(B)>before){A[i]=x;B[j]=y}}
   C.forEach((m,i)=>m.forEach(x=>as[x.id]=off+i+1))}
  return as}
+function runBal(g){const{N,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?N:0),B=(RR[g]||R[g]).map(x=>({...x})),as=plan(B.map(x=>({...x})),N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true}return r}
+/* ---------- 기준성적 등록 ---------- */
+let scMsg="";
+function scBox(g){const L=RR[g]||R[g],n=L.filter(x=>x.s).length;return`<div class=box><h2>기준성적 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:6px">등록 ${n}명 / 전체 ${L.length}명. 600~1200 사이, 높을수록 좋은 성적입니다.</div><div style="margin-bottom:6px"><button id=tpS>📥 기준성적 양식 받기</button></div><label>작성한 파일 올리기 <input type=file id=sf accept=".xlsx,.xls"></label>${scMsg}</div>`}
+async function regScore(g,f){try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""}),H=rows[0].map(h=>String(h).trim()),I=["반","번호","성명","기준성적"].map(k=>H.indexOf(k));
+ if(I.includes(-1))throw new Error("첫 줄에 반, 번호, 성명, 기준성적 열이 필요합니다.");
+ const L=(RR[g]||R[g]).map(x=>({...x})),bad=[];let ok=0;
+ rows.slice(1).forEach((r,i)=>{const[c,n,nm,v]=I.map(k=>String(r[k]).trim());if(!nm||!v)return;const x=L.find(y=>y.c===+c&&y.n===+n&&y.nm===nm),sc=+v;
+  if(!x)bad.push(`${i+2}행 ${nm}: 명렬에 없음`);else if(!(sc>=600&&sc<=1200))bad.push(`${i+2}행 ${nm}: 성적 범위 확인`);else{x.s=sc;ok++}});
+ if(ok){await put("rosters",g,{json:JSON.stringify(L),grade:+g.slice(1)});cur=null}
+ scMsg=`<div class=ok>${ok}명 반영했습니다.</div>`+(bad.length?`<div class=err>반영하지 못한 ${bad.length}건<br>${bad.map(esc).join("<br>")}</div>`:"")}catch(e){scMsg=`<div class=err>${esc(e.message||e.code)}</div>`}draw()}
 /* ---------- 엑셀 ---------- */
 async function xlsxNeis(g,L){const base=N[g]||(testOn(g)?PP[g]:null)||{},a={...base},lg={},nmOf=id=>(byId(id)||{}).nm||id;
  W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;(lg[w.a]=lg[w.a]||[]).push(`${w.cb}반 ${nmOf(w.b)}와 교체 (원래 ${w.ca}반)`);(lg[w.b]=lg[w.b]||[]).push(`${w.ca}반 ${nmOf(w.a)}와 교체 (원래 ${w.cb}반)`)}});const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항","교환 기록"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
