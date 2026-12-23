@@ -133,7 +133,7 @@ async function init(){
  sub("rosters",d=>{RR={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{RR[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  sub("sep",d=>{SS=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.a/10000))&&okG(Math.floor(+x.b/10000)))});
  sub("flags",d=>{FF=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.sid/10000)))});
- if(isAdmin)sub("neisid",d=>{NID={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{NID[x.id]=JSON.parse(x.data().json)}catch(e){}})});
+ if(isAdmin)sub("neisid",d=>{NID={};GONE={};d.forEach(x=>{const gone=x.id.startsWith("gone_"),k=x.id.replace("gone_","");if(!okG(+k.slice(1)))return;try{(gone?GONE:NID)[k]=JSON.parse(x.data().json)}catch(e){}})});
  sub("neis",d=>{NN={};NNL={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{NN[x.id]=JSON.parse(x.data().json)}catch(e){}try{const l=x.data().lang;NNL[x.id]=l?JSON.parse(l):null}catch(e){}})});
  if(isAdmin){try{DD=JSON.parse(localStorage.getItem("swdraft:"+me)||"[]")}catch(e){DD=[]}}
  sub("swaps",d=>{const l=d.map(x=>({id:x.id,...x.data()})).filter(w=>okG(+String(w.g).slice(1)));WW=l.filter(w=>!w.pin);WP=l.filter(w=>w.pin)});
@@ -153,7 +153,7 @@ const tPopV=h=>`<div class=modal><div><h2>🧪 테스트용 반편성 안내</h2
 function scope(g){const k=g?"g"+g:null,ok=id=>!g||Math.floor(+id/10000)===g,pk=o=>{if(!k)return o;const r={};if(o[k]!==undefined)r[k]=o[k];return r};
  R={...pk(RR)};Object.keys(R).forEach(k=>{if(testOn(k)&&PM[k].sc){const c=PM[k].sc;R[k]=R[k].map(x=>({...x,s:c[x.id]??x.s}))}});const adm=AH(location.hash.slice(1)),vd=id=>adm||!NN["g"+Math.floor(+id/10000)]||NN["g"+Math.floor(+id/10000)][id]!==undefined;
  if(!adm)Object.keys(R).forEach(k=>{if(NN[k])R[k]=R[k].filter(x=>NN[k][x.id]!==undefined)});
- F=FF.filter(f=>ok(f.sid)&&vd(f.sid));TYM=null;S=SS.filter(x=>ok(x.a)&&ok(x.b)&&vd(x.a)&&vd(x.b));W=WW.filter(w=>!k||w.g===k);PI=WP.filter(w=>!k||w.g===k);N=pk(NN);NL=pk(NNL);P=pk(PP)}
+ const has=id=>{const l=RR["g"+Math.floor(+id/10000)];return!l||l.some(x=>x.id===String(id))};F=FF.filter(f=>ok(f.sid)&&vd(f.sid)&&has(f.sid));TYM=null;S=SS.filter(x=>ok(x.a)&&ok(x.b)&&vd(x.a)&&vd(x.b)&&has(x.a)&&has(x.b));W=WW.filter(w=>!k||w.g===k);PI=WP.filter(w=>!k||w.g===k);N=pk(NN);NL=pk(NNL);P=pk(PP)}
 const drawSoon=()=>{clearTimeout(dsT);dsT=setTimeout(draw,400)};
 function draw(){
  const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id&&a.type!=="file"){dirty=true;return}
@@ -611,7 +611,7 @@ function adminV(){
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
  ${statV(g,has)}
  <div class=ut>${[["1","① 준비"],["2","② 반배정"],["3","③ 요청 관리"],["4","④ 내보내기"]].map(([k,t])=>`<button class="${at===k?"on":""}" data-at="${k}">${t}${k==="3"&&pq?`<span class=bdg>${pq}</span>`:""}</button>`).join("")}</div>
- <div ${sh("1")}>${nidBox()}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
+ <div ${sh("1")}>${has?goneBox(g):""}${nidBox()}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
  <div class=box><h2>${n}학년 선생님께 보낼 링크</h2><div class=mut>이 사이트 주소 뒤에 #g${n} 을 붙인 주소입니다. 선생님은 이름과 비밀번호를 입력해 들어옵니다. ${n}학년 선생님 비밀번호로 들어오면 ${n}학년만 보입니다.</div>
@@ -624,7 +624,7 @@ function adminV(){
  <div id=out>${cur&&cur.g===g&&cur.neis?"":cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
  ${neisBox(g)}`:need}</div>
  <div ${sh("3")}>${has?`${selBar(g)}${swapBox(g)}${pinBox(g)}${apSwapBox(g)}${apPinBox(g)}${adminRegBox(g)}`:need}</div>
- <div ${sh("4")}>${has?`<div class=box><h2>출력용 반 내보내기 (${n}학년)</h2>${N[g]||testOn(g)?`<div>지금 등록된 배정: <b>${testOn(g)?"연습용":"나이스"}</b><br>승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건까지 반영한 현재 배정을 반별 탭으로 내려받습니다. <button class=p id=xn>📥 출력용 반 내보내기</button></div>`:`<div class=mut>등록된 배정이 없습니다. (② 반배정 탭에서 나이스 파일 또는 연습용 반배정을 등록)</div>`}</div>${neisOutBox(g)}${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}</div>`:need}</div>`;
+ <div ${sh("4")}>${has?`<div class=box><h2>출력용 반 내보내기 (${n}학년)</h2>${N[g]||testOn(g)?`<div>지금 등록된 배정: <b>${testOn(g)?"연습용":"나이스"}</b><br>승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건까지 반영한 현재 배정을 반별 탭으로 내려받습니다. <button class=p id=xn>📥 출력용 반 내보내기</button></div>`:`<div class=mut>등록된 배정이 없습니다. (② 반배정 탭에서 나이스 파일 또는 연습용 반배정을 등록)</div>`}</div>${neisOutBox(g)}${exportBox()}${histBox(g)}<div class=danger><div class=dh>⚠ 위험 구역 <span class=mut style="font-weight:400">되돌릴 수 없는 작업입니다</span></div>${resetBox()}${yearBox()}</div>`:need}</div>`;
 }
 function langBox(g){if(noSel(g))return"";const{j,c}=cntOf(g);
  return`<div class=box><h2>제2외국어(일본어·중국어) 확정 현황 등록 (${g.slice(1)}학년)</h2><div class=mut style="margin-bottom:4px">현재 명렬: 일본어 ${j}명 / 중국어 ${c}명</div><div style="margin-bottom:6px"><button id=tpL>📥 제2외국어 선택 양식 받기</button> <span class=mut>(등록된 명렬의 반·번호·성명이 채워져 있고, 선택과목 칸에 일본어/중국어만 적으면 됩니다)</span></div><input type=file id=fl accept=".xlsx,.xls"><div>${pl?plV():""}</div><div class=mut>반·번호·이름이 일치하는 학생의 일본어/중국어 구분을 이 파일 기준으로 바꿉니다. 성적 등 다른 정보는 바뀌지 않습니다. 반영한 뒤에는 자체 반편성을 다시 실행하세요.</div></div>`}
@@ -685,6 +685,7 @@ async function nxBuild(grades){
   const miss=[],extra=[],data=[],sp=s=>String(s).replace(/\s/g,"");
   for(const n of grades){const cls=nxClasses("g"+n),L=RR["g"+n]||[],seen=new Set();
     for(const src of NID["g"+n]){const r=[...src],k=parseInt(r[4]),no=parseInt(r[5]),same=x=>sp(x.nm)===sp(r[1]);
+      if(goneOf("g"+n).some(x=>x.c===k&&x.n===no&&same(x)))continue;
       let x=L.find(y=>y.c===k&&y.n===no&&same(y));if(!x){const d=L.filter(y=>y.c===k&&same(y));if(d.length===1)x=d[0]}
       const nc=x&&!seen.has(x.id)?cls[x.id]:null;
       if(nc){seen.add(x.id);r[8]=String(nc).padStart(2,"0")}else{r[8]="";miss.push(`${n}학년 ${k}반 ${no}번 ${r[1]}`)}data.push(r)}
@@ -705,7 +706,32 @@ async function nxPick(scope){const grades=scope==="all"?[1,2]:[+scope];
     const list=(t,a)=>a.length?`<div class=err>${t} ${a.length}명: ${esc(a.slice(0,10).join(", "))}${a.length>10?" …":""}</div>`:"";
     nxMsg=list("배정을 찾지 못해 진급반이 비는 학생",r.miss)+list("학번이 없어 파일에서 빠지는 학생",r.extra);
     if(r.miss.length||r.extra.length){nxPend=p;draw()}else await nxSave(p)}catch(e){nxMsg=`<div class=err>${esc(e.message)}</div>`;draw()}}
+/* ---------- 전출 처리(복원 가능) · 학년도 초기화 ---------- */
+let GONE={},yrMsg="",yrBusy=false;
+const goneOf=g=>(GONE[g]||[]).filter(x=>!(RR[g]||[]).some(y=>y.id===x.id&&y.nm===x.nm));
+function goneBox(g){const n=g.slice(1),L=[...(RR[g]||[])].sort((a,b)=>a.c-b.c||a.n-b.n),G=goneOf(g);if(!isAdmin)return"";
+  return`<div class=box><h2>전출생 처리 (${n}학년)</h2><div class=mut style="margin-bottom:6px">명렬에서 제외합니다. 다른 학생의 번호는 바뀌지 않으며, 아래에서 복원할 수 있습니다.</div><input id=gq placeholder="이름 검색" style="width:100%"><div id=gres></div>
+  <div style="margin-top:8px"><b>전출 ${G.length}명</b>${G.map(x=>`<div>${x.c}반 ${x.n}번 ${esc(x.nm)} <button data-back="${x.id}">복원</button></div>`).join("")}</div></div>`}
+async function goneSave(g,roster,gone){if(!await put("neisid","gone_"+g,{json:JSON.stringify(gone),grade:+g.slice(1)}))return;GONE[g]=gone;
+  if(await put("rosters",g,{json:JSON.stringify(roster),grade:+g.slice(1)})){RR[g]=roster;cur=null}draw()}
+function bindGone(){const g=window._ag,q=$("#gq");
+  if(q)q.oninput=()=>{const s=q.value.replace(/\s/g,""),m=s?(RR[g]||[]).filter(x=>x.nm.includes(s)).slice(0,10):[];
+    $("#gres").innerHTML=m.map(x=>`<div>${x.c}반 ${x.n}번 ${esc(x.nm)} <button data-gone="${x.id}">전출 처리</button></div>`).join("");
+    $("#gres").querySelectorAll("[data-gone]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="한 번 더 누르면 전출 처리";return}b.disabled=true;
+      const x=(RR[g]||[]).find(y=>y.id===b.dataset.gone);if(x)goneSave(g,RR[g].filter(y=>y.id!==x.id),[...goneOf(g),x])})};
+  document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{const x=goneOf(g).find(y=>y.id===b.dataset.back);if(!x)return;
+    if((RR[g]||[]).some(y=>y.id===x.id)){b.textContent="그 번호에 다른 학생이 있어 복원 불가";return}b.disabled=true;goneSave(g,[...RR[g],x],goneOf(g).filter(y=>y.id!==x.id))});
+  const yb=$("#yrgo");if(yb)yb.onclick=yearReset}
+function yearBox(){if(myAH!=="administrator")return"";return`<div class=box><h2>새 학년도 초기화 (1·2학년 전체)</h2><div class=mut style="margin-bottom:6px">명렬·반배정·학번·특이사항·분리 학생·교환·전출 기록을 모두 삭제합니다. 삭제 전에 전체 백업 파일(.json)이 내려받아집니다(학번·메모가 들어 있으니 보관에 주의). <b>1학년 분리이력은 내년에 다시 올릴 수 있게 먼저 따로 내보내 두세요.</b> 다른 관리자·선생님은 접속하지 않은 상태에서 실행하세요.</div>
+  <input id=yrq placeholder="초기화 라고 입력"> <button id=yrgo>백업 받고 전체 삭제</button>${yrMsg}</div>`}
+async function yearReset(){if(yrBusy||myAH!=="administrator")return;if($("#yrq").value.trim()!=="초기화"){yrMsg=`<div class=err>입력칸에 "초기화"를 적어 주세요.</div>`;draw();return}
+  yrBusy=true;const cols=["rosters","neis","neisid","plans","sep","flags","swaps"],read=async()=>{const all=[];for(let i=0;;i+=1000){const{data,error}=await sb.from("docs").select("col,id,data").in("col",cols).order("col").order("id").range(i,i+999);if(error)throw error;all.push(...data);if(data.length<1000)return all}};
+  try{const all=await read();await dl.save({filename:`반편성_전체백업_${new Date().toISOString().slice(0,10)}.json`,data:JSON.stringify(all)});
+    for(const c of cols){const{error}=await sb.from("docs").delete().eq("col",c);if(error)throw error}
+    const left=(await read()).length;yrMsg=left?`<div class=err>${left}건이 남았습니다. 삭제 권한(RLS)을 확인하세요.</div>`:`<div class=ok>초기화했습니다. 새로고침해 주세요.</div>`}
+  catch(e){yrMsg=`<div class=err>초기화 실패: ${esc(e.message||e.code)}</div>`}yrBusy=false;draw()}
 function bindAdmin(){
+  bindGone();
   document.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>nxPick(b.dataset.nx));const nidI=$("#nidf");if(nidI)nidI.onchange=()=>nidI.files[0]&&nidLoad(nidI.files[0]);const nxB=$("#nxf");if(nxB)nxB.onclick=()=>nxSave(nxPend);
  bindAdmin2();
  [["tpR","R"],["tpL","L"],["tpN","N"]].forEach(([i,k])=>{const b=$("#"+i);if(b)b.onclick=()=>tpl(k)});
