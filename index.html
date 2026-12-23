@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>반편성 도우미</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff;--fg:#1f2328;--mut:#656d76;--bd:#d0d7de;--card:#f6f8fa;--sep:#2563eb;--c0:#6b7280;--c1:#16a34a;--c2:#dc2626;--c3:#9333ea;--c4:#ea580c;--c5:#0891b2;color-scheme:light}
@@ -757,17 +757,21 @@ async function regScore(g,f){try{const wb=XLSX.read(await f.arrayBuffer(),{type:
  if(ok){await put("rosters",g,{json:JSON.stringify(L),grade:+g.slice(1)});cur=null}
  scMsg=`<div class=ok>${ok}명 반영했습니다.</div>`+(bad.length?`<div class=err>반영하지 못한 ${bad.length}건<br>${bad.map(esc).join("<br>")}</div>`:"")}catch(e){scMsg=`<div class=err>${esc(e.message||e.code)}</div>`}draw()}
 /* ---------- 엑셀 ---------- */
+/* 인쇄용 표: 모든 칸 테두리, 머리글 강조, 열 너비와 좁은 여백 */
+function gridSheet(rows){const ws=XLSX.utils.aoa_to_sheet(rows),W={"학년":5,"반":4,"새 반":5,"번호":5,"현재 반":7,"현재 번호":8,"이전학년":7,"이전반":6,"이전번호":8,"구분":7,"성별":5,"성명":10,"이름":10,"학번":7,"생년월일":11,"기준성적":8,"특이사항":14,"교환 기록":18},t={style:"thin",color:{rgb:"000000"}};
+ rows.forEach((r,i)=>rows[0].forEach((h,j)=>{const a=XLSX.utils.encode_cell({r:i,c:j}),c=ws[a]||(ws[a]={t:"s",v:""});c.s={border:{top:t,bottom:t,left:t,right:t},font:{sz:10,bold:!i},alignment:{horizontal:i&&(h==="특이사항"||h==="교환 기록")?"left":"center",vertical:"center",wrapText:true},...(i?{}:{fill:{patternType:"solid",fgColor:{rgb:"D9D9D9"}}})}}));
+ ws["!cols"]=rows[0].map(h=>({wch:W[h]||9}));ws["!margins"]={left:.25,right:.25,top:.5,bottom:.5,header:.2,footer:.2};return ws}
 async function xlsxNeis(g,L){const base=N[g]||(testOn(g)?PP[g]:null)||{},a={...base},lg={},nmOf=id=>(byId(id)||{}).nm||id;
  W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;(lg[w.a]=lg[w.a]||[]).push(`${w.cb}반 ${nmOf(w.b)}와 교체 (원래 ${w.ca}반)`);(lg[w.b]=lg[w.b]||[]).push(`${w.ca}반 ${nmOf(w.a)}와 교체 (원래 ${w.cb}반)`)}});const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항","교환 기록"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
  K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(","),(lg[x.id]||[]).join(" / ")]));
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...K.flatMap(k=>rows[k])]),"전체");K.forEach(k=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...rows[k]]),k+"반"));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,gridSheet([hd,...K.flatMap(k=>rows[k])]),"전체");K.forEach(k=>XLSX.utils.book_append_sheet(wb,gridSheet([hd,...rows[k]]),k+"반"));
  try{await dl.save({filename:`${n}학년_${testOn(g)?"연습용":"현재"}_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 async function xlsx(r){
  const wb=XLSX.utils.book_new(),hd=["새 반","구분","현재 반","현재 번호","학번","이름","성별","생년월일","기준성적","특이사항"];
  const rw=x=>[x.nc,Math.floor(+x.id/10000)===1?"":(x.d==="c"?"중국어":"일본어"),x.c,x.n,x.id,x.nm,sxl(x.g),x.b,x.s,tys(x.id).map(i=>TY[i][0]).join(",")];
  const N=Math.max(...r.L.map(x=>x.nc));
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([hd,...[...r.L].sort((a,b)=>a.nc-b.nc||a.nm.localeCompare(b.nm,"ko")).map(rw)]),"전체명렬");
- for(let k=1;k<=N;k++)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["번호",...hd.slice(1)],...r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[i+1,...rw(x).slice(1)])]),k+"반");
+ XLSX.utils.book_append_sheet(wb,gridSheet([hd,...[...r.L].sort((a,b)=>a.nc-b.nc||a.nm.localeCompare(b.nm,"ko")).map(rw)]),"전체명렬");
+ for(let k=1;k<=N;k++)XLSX.utils.book_append_sheet(wb,gridSheet([["번호",...hd.slice(1)],...r.L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[i+1,...rw(x).slice(1)])]),k+"반");
  try{await dl.save({filename:`${r.g.slice(1)}학년_${r.neis?"나이스기준_균등":""}반편성_결과${r.test?"_테스트용":""}.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 init();
 </script></body></html>
