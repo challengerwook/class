@@ -706,7 +706,7 @@ async function nxPick(scope){const grades=scope==="all"?[1,2]:[+scope];
     nxMsg=list("배정을 찾지 못해 진급반이 비는 학생",r.miss)+list("학번이 없어 파일에서 빠지는 학생",r.extra);
     if(r.miss.length||r.extra.length){nxPend=p;draw()}else await nxSave(p)}catch(e){nxMsg=`<div class=err>${esc(e.message)}</div>`;draw()}}
 function bindAdmin(){
-  document.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>nxPick(b.dataset.nx));const sf=$("#nidf");if(sf)sf.onchange=()=>sf.files[0]&&nidLoad(sf.files[0]);const nf=$("#nxf");if(nf)nf.onclick=()=>nxSave(nxPend);
+  document.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>nxPick(b.dataset.nx));const nidI=$("#nidf");if(nidI)nidI.onchange=()=>nidI.files[0]&&nidLoad(nidI.files[0]);const nxB=$("#nxf");if(nxB)nxB.onclick=()=>nxSave(nxPend);
  bindAdmin2();
  [["tpR","R"],["tpL","L"],["tpN","N"]].forEach(([i,k])=>{const b=$("#"+i);if(b)b.onclick=()=>tpl(k)});
  document.querySelectorAll("[data-at]").forEach(b=>b.onclick=()=>{window._at=b.dataset.at;draw();window.scrollTo(0,0)});
