@@ -397,7 +397,8 @@ function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건</div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
  <div style="margin-bottom:6px"><button id=tpN>📥 나이스 반편성 양식 받기</button> <span class=mut>(이전반·이전번호·성명은 채워져 있고, 새 반·번호를 적으면 됩니다)</span></div><input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 전입생으로 명렬에 추가할 학생 ${pn.nw.length}명${pn.nw.length?`: <b>${pn.nw.map(y=>esc(`${y.nm}(새 ${y.k}반)`)).join(", ")}</b>`:""}, 성적이 없어 전입으로 볼 학생 ${Object.keys(pn.as).filter(id=>!pn.sc[id]).length+pn.nw.filter(y=>!y.s).length}명, 저장하면 전출로 보고 반편성에서 제외할 학생 ${pn.miss}명${pn.miss?`: <b>${(R[g]||[]).filter(x=>!pn.as[x.id]).map(x=>esc(`${x.c}반 ${x.n}번 ${x.nm}`)).join(", ")}</b><br>전출생이 아닌 학생이 보이면 저장하지 말고 파일의 이름, 생년월일을 확인하세요.`:""}</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div style="margin:8px 0"><button class=p id=nbal ${N[g]&&!pn?"":"disabled"}>균등 반편성 (나이스 파일 기준)</button> <span class=mut id=nst>${N[g]&&!pn?"저장한 나이스 파일의 학생, 기준성적, 반 구성으로 편성합니다.":"나이스 파일을 올리고 저장하면 누를 수 있습니다."}</span></div>
-  <div id=nout>${cur&&cur.g===g&&cur.neis?`<h2>📘 나이스 파일 기준 균등 반편성 결과</h2>${resV(cur)}`:""}</div>
+  ${!noSel(g)&&N[g]?`<div style="margin:6px 0">일본어반 <input id=nnj type=number min=1 value="${jCount(g,new Set(Object.values(N[g])).size)}" style="width:56px">개 (앞반부터), 나머지 뒷반은 중국어반</div>`:""}
+  <div id=nout>${cur&&cur.g===g&&cur.neis?`<h2>📘 나이스 파일 기준 균등 반편성 결과</h2><button class=p id=npub style="margin-bottom:6px">이 결과 저장 (선생님에게 공개)</button>${resV(cur)}`:""}</div>
   <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 const fT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const ord=w=>w.rt||w.at||0,byOrd=(x,y)=>ord(x)-ord(y)||String(x.id).localeCompare(String(y.id));
@@ -675,6 +676,10 @@ function bindAdmin(){
     cur=null;$("#out").innerHTML="";$("#nout").innerHTML="";$("#reg").disabled=true;st.innerHTML=`<div class=sepbox><b class=err>⚠ 분리 학생을 모두 떼어 놓는 편성을 찾지 못했습니다. 아래 ${r.bad.length}쌍이 같은 반이 됩니다.</b><div>${r.bad.map(esc).join("<br>")}</div><button id=force>확인했습니다. 이대로 반편성</button></div>`;
     $("#force").onclick=()=>{cur=r;draw()}},30)};
   const rb=$("#runb");if(rb)rb.onclick=()=>doBal(runBal,"#st");
+  const nj=$("#nnj");if(nj)nj.onchange=()=>{(window._nj=window._nj||{})[window._ag]=nj.value;if(cur&&cur.neis)cur=null;draw()};
+  const np=$("#npub");if(np)np.onclick=async()=>{if(!np.dataset.ok){np.dataset.ok=1;np.textContent="저장된 나이스 배정과 교환 내역을 이 결과로 바꿉니다. 한 번 더 누르면 저장";return}
+    const g=window._ag,r=cur,as={},rg=a=>a.length?[a[0],a[a.length-1]]:null;r.L.forEach(x=>as[x.id]=x.nc);np.disabled=true;
+    try{if(!await put("neis",g,{json:JSON.stringify(as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify({j:rg(r.K.slice(0,r.nJ)),c:rg(r.K.slice(r.nJ))})}))throw new Error(msg);await clearSw(g);if(PP[g])await del("plans",g);cur=null;window._lgG=null;msg="저장했습니다. 선생님들이 볼 수 있습니다.";draw()}catch(e){np.disabled=false;np.textContent="저장 실패: "+(e.message||e.code)+" (다시 누르기)"}};
   const nb=$("#nbal");if(nb)nb.onclick=()=>doBal(runNeis,"#nst");
   const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
@@ -730,9 +735,12 @@ function colorSep(M,adj,k){const ids=new Set(M.map(x=>x.id)),nb={};M.forEach(x=>
   if(go())return col}
  return null}
 /* 나이스 파일 기준: 나이스의 반 번호와 일본어/중국어 반 구성을 그대로 두고 균등 편성 */
+/* 나이스 파일 기준 편성의 일본어반 수 (앞반부터). 직접 정하지 않으면 선택 인원 비율로 계산 */
+function jCount(g,K){if(noSel(g))return K;const B=(RR[g]||R[g]).filter(x=>!x.out),c=B.filter(x=>x.d==="c").length,j=B.length-c;if(!c)return K;if(!j)return 0;
+ const v=parseInt((window._nj||{})[g])||Math.round(K*j/B.length);return Math.min(K-1,Math.max(1,v))}
 function runNeis(g){const B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),m={};B.forEach(x=>{const k=N[g][x.id];if(k)(m[k]=m[k]||[]).push(x)});
- const K=Object.keys(m).map(Number).sort((a,b)=>a-b),isC=k=>!noSel(g)&&m[k].filter(x=>x.d==="c").length*2>m[k].length,no=[...K.filter(k=>!isC(k)),...K.filter(isC)],nC=K.filter(isC).length;
- const r=runBal(g,K.length-nC,nC);if(r){r.L=r.L.map(x=>({...x,nc:no[x.nc-1]}));r.neis=true;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>no[k-1]+"반"))}return r}
+ const K=Object.keys(m).map(Number).sort((a,b)=>a-b),nJ=jCount(g,K.length);
+ const r=runBal(g,nJ,K.length-nJ);if(r){r.L=r.L.map(x=>({...x,nc:K[x.nc-1]}));r.neis=true;r.K=K;r.nJ=nJ;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>K[k-1]+"반"))}return r}
 function runBal(g,nJ,nC0){const{N,j,c}=cntOf(g),nC=nC0??((j&&c)?window._nc:(c?N:0)),B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),V=B.filter(x=>x.s),av=Math.round(V.reduce((a,x)=>a+x.s,0)/(V.length||1));B.forEach(x=>{if(!x.s&&x.ns){x.s=av;x.nm+=" (전입)"}});const as=plan(B.map(x=>({...x})),nJ??N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
 /* ---------- 기준성적 등록 ---------- */
 let scMsg="";
