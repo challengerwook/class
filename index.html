@@ -678,7 +678,7 @@ async function nidLoad(f){try{if(myAH!=="administrator")return;
   if(!rows.length||rows[0].join().replace(/\s/g,"")!==NXH)throw new Error("나이스 반편성 양식이 아닙니다. 1행 제목을 확인하세요.");
   const by={},seen=new Set();rows.slice(1).forEach((r,i)=>{if(!r.join(""))return;const n=parseInt(r[3]);if(!r[0]||!r[1]||![1,2].includes(n))throw new Error(`${i+2}행: 학번·성명·이전학년을 확인하세요.`);if(seen.has(r[0]))throw new Error(`${i+2}행: 학번 ${r[0]} 중복`);seen.add(r[0]);r[8]="";(by["g"+n]=by["g"+n]||[]).push(r)});
   const done=[];for(const [g,l] of Object.entries(by)){if(!await put("neisid",g,{json:JSON.stringify(l),grade:+g.slice(1)}))throw new Error(msg);NID[g]=l;done.push(`${g.slice(1)}학년 ${l.length}명`)}
-  nidMsg=`<div class=ok>학번을 저장했습니다: ${done.join(", ")||"없음"}</div>`}catch(e){nidMsg=`<div class=err>저장 실패: ${esc(e.message)}</div>`}draw()}
+  nidMsg=`<div class=ok>학번을 저장했습니다: ${done.join(", ")||"없음"}</div>`}catch(e){nidMsg=`<div class=err>저장 실패: ${esc(e.message.replace(/^저장 실패: /,""))}</div>`}draw()}
 function neisOutBox(g){const n=g.slice(1),all=myAH==="administrator";return`<div class=box><h2>나이스 등록 양식 출력</h2>${all?"":`<div class=sepbox><b>1·2학년 통합 나이스 등록 양식은 종합관리자만 출력할 수 있습니다.</b><div>여기서는 ${n}학년 등록 양식만 출력할 수 있습니다.</div></div>`}<div class=mut style="margin-bottom:6px">등록된 학번과 현재 반배정(승인된 교환 반영)으로 만듭니다.</div>${all?`<button class=p data-nx="all">📥 1·2학년 통합 나이스 등록 양식</button> `:""}<button class=p data-nx="${n}">📥 ${n}학년 나이스 등록 양식</button>${nxMsg}${nxPend?`<div><button id=nxf>위 학생을 확인했습니다. 이대로 받기</button></div>`:""}</div>`}
 function nxClasses(g){const a={...NN[g]};WW.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca}});return a}
 async function nxBuild(grades){
@@ -801,11 +801,22 @@ async function regScore(g,f){try{const wb=XLSX.read(await f.arrayBuffer(),{type:
 function gridSheet(rows){const ws=XLSX.utils.aoa_to_sheet(rows),W={"학년":5,"반":4,"새 반":5,"번호":5,"현재 반":7,"현재 번호":8,"이전학년":7,"이전반":6,"이전번호":8,"구분":7,"성별":5,"성명":10,"이름":10,"학번":7,"생년월일":11,"기준성적":8,"특이사항":14,"교환 기록":18},t={style:"thin",color:{rgb:"000000"}};
  rows.forEach((r,i)=>rows[0].forEach((h,j)=>{const a=XLSX.utils.encode_cell({r:i,c:j}),c=ws[a]||(ws[a]={t:"s",v:""});c.s={border:{top:t,bottom:t,left:t,right:t},font:{sz:10,bold:!i},alignment:{horizontal:i&&(h==="특이사항"||h==="교환 기록")?"left":"center",vertical:"center",wrapText:true},...(i?{}:{fill:{patternType:"solid",fgColor:{rgb:"D9D9D9"}}})}}));
  ws["!cols"]=rows[0].map(h=>({wch:W[h]||9}));ws["!margins"]={left:.25,right:.25,top:.5,bottom:.5,header:.2,footer:.2};return ws}
+/* ---------- 출력용 반: 특이사항 메모 + 반마다 A4 가로 1장 ---------- */
+const memoOf=id=>[...new Set(F.filter(f=>f.sid===id).sort((a,b)=>a.t-b.t).map(f=>{const m=String(f.m||"").trim();return TY[f.t][0]+(m?": "+m:"")}))].join("\n");
+function a4Sheet(rows){const ws=gridSheet(rows),W=[5,4,5,9,11,5,8,7,6,8,52,22];ws["!cols"]=W.map(wch=>({wch}));
+  const lines=(v,w)=>String(v??"").split("\n").reduce((a,s)=>a+Math.max(1,Math.ceil([...s].reduce((n,c)=>n+(c.charCodeAt(0)>255?1.8:1),0)/w)),0);
+  ws["!rows"]=rows.map((r,i)=>({hpt:i?Math.max(1,lines(r[10],W[10]),lines(r[11],W[11]))*13+3:20}));
+  ws["!margins"]={left:.25,right:.25,top:.3,bottom:.3,header:.1,footer:.1};return ws}
+async function a4Fit(buf){const zip=await JSZip.loadAsync(buf);
+  for(const f of zip.file(/^xl\/worksheets\/sheet\d+\.xml$/)){let x=await f.async("string");
+    x=/<sheetPr[ \/>]/.test(x)?x.replace(/<sheetPr([^>]*?)(\/>|>([\s\S]*?)<\/sheetPr>)/,(m,a,b,c)=>`<sheetPr${a}>${c||""}<pageSetUpPr fitToPage="1"/></sheetPr>`):x.replace(/<worksheet[^>]*>/,m=>m+'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+    x=x.replace(/<pageMargins[^>]*\/>/,m=>'<printOptions horizontalCentered="1"/>'+m+'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>');zip.file(f.name,x)}
+  return zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"})}
 async function xlsxNeis(g,L){const base=N[g]||(testOn(g)?PP[g]:null)||{},a={...base},lg={},nmOf=id=>(byId(id)||{}).nm||id;
  W.filter(w=>w.g===g&&w.st==="a").sort((x,y)=>x.at-y.at).forEach(w=>{if(a[w.a]===w.ca&&a[w.b]===w.cb){a[w.a]=w.cb;a[w.b]=w.ca;(lg[w.a]=lg[w.a]||[]).push(`${w.cb}반 ${nmOf(w.b)}와 교체 (원래 ${w.ca}반)`);(lg[w.b]=lg[w.b]||[]).push(`${w.ca}반 ${nmOf(w.a)}와 교체 (원래 ${w.cb}반)`)}});const n=+g.slice(1),hd=["학년","반","번호","성명","생년월일","성별","기준성적","이전학년","이전반","이전번호","특이사항","교환 기록"],K=[...new Set(L.map(x=>x.nc))].sort((a,b)=>a-b),rows={};
- K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,tys(x.id).map(t=>TY[t][0]).join(","),(lg[x.id]||[]).join(" / ")]));
- const wb=XLSX.utils.book_new();K.forEach(k=>XLSX.utils.book_append_sheet(wb,gridSheet([hd,...rows[k]]),k+"반"));
- try{await dl.save({filename:`${n}학년_${testOn(g)?"연습용":"현재"}_반배정.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
+ K.forEach(k=>rows[k]=L.filter(x=>x.nc===k).sort((a,b)=>a.nm.localeCompare(b.nm,"ko")).map((x,i)=>[n+1,k,i+1,x.nm,x.b||"",sxl(x.g)==="-"?"":sxl(x.g),x.s||"",n,x.c,x.n,memoOf(x.id),(lg[x.id]||[]).join(" / ")]));
+ const wb=XLSX.utils.book_new();K.forEach(k=>XLSX.utils.book_append_sheet(wb,a4Sheet([hd,...rows[k]]),k+"반"));
+ try{await dl.save({filename:`${n}학년_${testOn(g)?"연습용":"현재"}_반배정.xlsx`,data:await a4Fit(XLSX.write(wb,{type:"array",bookType:"xlsx"}))})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
 async function xlsx(r){
  const wb=XLSX.utils.book_new(),hd=["새 반","구분","현재 반","현재 번호","학번","이름","성별","생년월일","기준성적","특이사항"];
  const rw=x=>[x.nc,Math.floor(+x.id/10000)===1?"":(x.d==="c"?"중국어":"일본어"),x.c,x.n,x.id,x.nm,sxl(x.g),x.b,x.s,tys(x.id).map(i=>TY[i][0]).join(",")];
