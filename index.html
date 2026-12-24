@@ -267,13 +267,16 @@ function bindC(s,q){document.querySelectorAll("[data-p]").forEach(c=>c.onclick=(
 /* ---------- 나이스 배정 확인·교환 ---------- */
 const noSel=g=>String(g).replace("g","")==="1",lgl=x=>Math.floor(+x.id/10000)===1?"":(x.d==="c"?"중":"일");
 const lgR=(Z,k)=>Z?(Z.j&&k>=Z.j[0]&&k<=Z.j[1]?"일":Z.c&&k>=Z.c[0]&&k<=Z.c[1]?"중":null):null;
-const lgX=Z=>Z&&Z.j&&Z.c&&Z.j[0]<=Z.c[1]&&Z.c[0]<=Z.j[1]?null:Z; const lgOf=(g,k,m)=>noSel(g)?"일":(m.filter(x=>x.d==="c").length>m.length/2?"중":"일");
+const lgOf=(g,k,m)=>noSel(g)?"일":lgR(NL[g],k)||(m.filter(x=>x.d==="c").length>m.length/2?"중":"일");
 function lgDef(g,as){const m={};(R[g]||[]).forEach(x=>{const k=as[x.id];if(!k)return;(m[k]=m[k]||{j:0,c:0})[x.d==="c"?"c":"j"]++});const J=[],C=[];Object.entries(m).forEach(([k,v])=>(v.c>v.j?C:J).push(+k));const r=a=>a.length?[Math.min(...a),Math.max(...a)]:["",""],j=r(J),c=r(C);return{jf:j[0],jt:j[1],cf:c[0],ct:c[1]}}
 const lgGet=()=>{const L=window._lg||{},n=v=>parseInt(v)||0,j=[n(L.jf),n(L.jt)],c=[n(L.cf),n(L.ct)];return{j:j[0]&&j[1]&&j[0]<=j[1]?j:null,c:c[0]&&c[1]&&c[0]<=c[1]?c:null}};
 function lgV(g){if(noSel(g)){const h=pn&&!pn.err,c=h?Object.keys(pn.as).length:0;return h?(c?'<button class=p id=svn style="margin:8px 0">이 배정 저장</button>':'<div class=err>매칭된 학생이 없어 저장할 수 없습니다.</div>'):""}
- const has=pn&&!pn.err,A=has?pn.as:(N[g]?asgOf(g).a:{}),m={};(R[g]||[]).forEach(x=>{if(A[x.id])(m[A[x.id]]=m[A[x.id]]||[]).push(x)});
- const K=Object.keys(m).map(Number).sort((a,b)=>a-b),ko=t=>K.filter(k=>lgOf(g,k,m[k])===t).map(k=>k+"반").join(", ")||"없음",n=has?Object.keys(pn.as).length:0;
- return`<div class=sepbox style="margin:8px 0"><b>일본어반, 중국어반</b> <span class=mut>(나이스 파일 기준 자동 설정)</span><div style="margin:6px 0">일본어반: ${ko("일")}<br>중국어반: ${ko("중")}</div>${has?(n?`<button class=p id=svn>이 배정 저장</button>`:`<div class=err>매칭된 학생이 없어 저장할 수 없습니다.</div>`):""}</div>`}
+ if(!window._lg||window._lgG!==g){const Z=NL[g];window._lg=Z?{jf:Z.j?Z.j[0]:"",jt:Z.j?Z.j[1]:"",cf:Z.c?Z.c[0]:"",ct:Z.c?Z.c[1]:""}:(pn&&!pn.err?lgDef(g,pn.as):{jf:"",jt:"",cf:"",ct:""});window._lgG=g}
+ const L=window._lg,z=lgGet(),inp=k=>`<input data-lg="${k}" id="lg${k}" type=number min=1 value="${esc(L[k])}" style="width:56px">`,has=pn&&!pn.err,n=has?Object.keys(pn.as).length:0;
+ let chk="";if(has&&n){const bad=Object.entries(pn.as).filter(([id,k])=>{const x=byId(id),l=lgR(z,k);return x&&l&&((l==="중")!==(x.d==="c"))}),out=[...new Set(Object.values(pn.as))].filter(k=>!lgR(z,k)).sort((a,b)=>a-b);
+  chk=(bad.length?`<div class=err>⚠ 범위와 명렬의 선택과목이 다른 학생 ${bad.length}명 (${esc(bad.slice(0,8).map(([id])=>nl(id)).join(", "))}${bad.length>8?" …":""}) — 범위를 확인하세요.</div>`:`<div class=ok>✔ 모든 학생이 범위와 명렬의 선택과목이 일치합니다.</div>`)+(out.length?`<div class=err>⚠ 범위에 포함되지 않은 반: ${out.join(", ")}반</div>`:"")}
+ return`<div class=sepbox style="margin:8px 0"><b>일본어반 · 중국어반 범위</b> <span class=mut>(새 반 번호 기준)</span><div style="margin:6px 0">일본어반 ${inp("jf")} ~ ${inp("jt")} 반 &nbsp; 중국어반 ${inp("cf")} ~ ${inp("ct")} 반</div>${chk}
+ ${has?(n?`<button class=p id=svn style="margin-top:6px">이 배정 저장</button>`:`<div class=err>매칭된 학생이 없어 저장할 수 없습니다.</div>`):`<button id=slg style="margin-top:6px">범위만 저장</button>`}</div>`}
 const pinMap=()=>{const m={};PI.filter(w=>w.st==="a").forEach(w=>m[w.a]=w);return m};
 const pinGroups=(g,st)=>{const m=new Map();PI.filter(w=>w.g===g&&w.st===st).sort(byOrd).forEach(w=>{const k=(w.u||"")+"|"+(w.n||"");if(!m.has(k))m.set(k,{name:who(w),items:[]});m.get(k).items.push(w)});return[...m.values()]};
 const sepWhy=(x,y)=>[...new Set(S.filter(s=>(s.a===x&&s.b===y)||(s.a===y&&s.b===x)).map(s=>String(s.r||"").trim()).filter(Boolean))].join(" / ")||"사유 없음";
@@ -348,8 +351,7 @@ function asgV(g){const A=asgOf("g"+g);if(!A)return`<div class=box>관리자가 �
  const cbox=(()=>{const x=X[selA],m=L.filter(y=>a[y.id]===selA).sort((p,q)=>p.nm.localeCompare(q.nm,"ko")),bx=(col,inner)=>`<div style="border-radius:8px;padding:8px 10px;margin:6px 0;background:color-mix(in srgb,${col} 22%,var(--bg))">${inner}</div>`,tgh=(col,t)=>`<span class=tg style="background:${col}">${t}</span>`,wl=t=>t?t.includes("불가피")?`<div class=err style="margin-top:2px">${esc(t.replace(/^.*몰림 불가피 /,"몰림 불가피: "))}</div>`:`<div class=err style="margin-top:2px">⚠ ${esc(t)}</div>`:"",nd=h=>`<div style="margin:3px 0 0">${h}</div>`;
   let h=TI.map(i=>{const l=m.filter(y=>tys(y.id).includes(i));if(!l.length)return"";return bx(`var(--c${i})`,tgh(`var(--c${i})`,`${EM[i]}${TY[i][0]} ${l.length}명`)+l.map(y=>{const mm=F.filter(f=>f.sid===y.id&&f.t===i&&f.m).map(f=>f.m);return nd(esc(y.nm)+(mm.length?` <span class=mut>(${mm.map(esc).join(" / ")})</span>`:""))}).join("")+wl(x.ty[i]))}).join("");
   h+=[...x.yr].sort((p,q)=>p.c-q.c).map(z=>{const col=yc(z.c);return bx(col,tgh(col,`작년 ${z.c}반 출신 몰림`)+nd(`작년 ${z.c}반 출신 몰림: ${z.n}명 (${z.lab} ${z.av.toFixed(1)}명) — ${z.names.map(esc).join(", ")}`)+(z.dfc.length?nd(`👉 작년 ${z.dfc.map(d=>`${d.c}반(${d.cnt}명)`).join(", ")} 출신이 부족하니 그 반 출신 학생과 교환하면 좋습니다.`):""))}).join("");
-  if(!noSel(g)){const cl=lgOf(g,0,m),nm=d=>d==="c"?"중국어":"일본어",w=m.filter(y=>(y.d==="c"||y.d==="j")&&(y.d==="c")!==(cl==="중"));if(w.length)h+=bx("var(--c3)",tgh("var(--c3)",`선택과목이 다른 학생 ${w.length}명`)+w.map(y=>nd(`<b class=err>⚠ ${esc(y.nm)}: ${nm(y.d)} 선택인데 ${cl==="중"?"중국어":"일본어"}반에 배정</b>`)).join(""))}
-   if(x.gm)h+=bx("var(--c3)",tgh("var(--c3)","성별 몰림")+nd(esc(x.gm)));
+  if(x.gm)h+=bx("var(--c3)",tgh("var(--c3)","성별 몰림")+nd(esc(x.gm)));
   if(x.ot){const ol=m.filter(y=>othF(y.id));h+=bx("var(--c5)",tgh("var(--c5)","기타 특이사항 합계 많음")+(x.ot.includes("불가피")?wl(x.ot):nd(esc(x.ot)))+(ol.length?ol.map(y=>nd(`${esc(y.nm)} <span class=mut>(${tys(y.id).filter(i=>!NOMEMO.includes(i)).map(i=>TY[i][0]).join(", ")})</span>`)).join(""):""))}
   if(x.sp.length)h+=bx("var(--sep)",tgh("var(--sep)","분리 학생 충돌")+x.sp.map(t=>`<div class=err style="margin-top:2px">⚠ ${esc(t)}</div>`).join(""));
   return`<div class=box><h2>${selA}반 특이사항</h2>${h||'<div class=mut>이 반에는 특이사항으로 표시된 학생이 없습니다.</div>'}</div>`})();
@@ -396,17 +398,12 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
    fph.onpointerup=fph.onpointercancel=()=>{fph.onpointermove=fph.onpointerup=fph.onpointercancel=null;const q=fp.getBoundingClientRect();window._fp={...(window._fp||{}),x:Math.round(q.left),y:Math.round(q.top)}}};
   $("#fpc").onclick=()=>{window._fp={...(window._fp||{}),c:!(window._fp&&window._fp.c)};draw()}}
 }
-/* 나이스 배정 반의 과목(인원이 더 많은 쪽)과 선택과목이 다른 학생 */
-function misList(g){if(noSel(g)||!N[g]||!RR[g])return[];const a=asgOf(g).a,m={};RR[g].filter(x=>!x.out&&a[x.id]).forEach(x=>(m[a[x.id]]=m[a[x.id]]||[]).push(x));
- return Object.entries(m).flatMap(([k,L])=>{const j=L.filter(x=>x.d==="j").length,c=L.filter(x=>x.d==="c").length;if(j===c)return[];const t=c>j?"c":"j";return L.filter(x=>!x.ok&&(x.d==="j"||x.d==="c")&&x.d!==t).map(x=>({x,k:+k,t}))})}
-function misBox(g){const l=misList(g);if(!l.length)return"";const nm=d=>d==="c"?"중국어":"일본어";return`<div class=sepbox style="margin:8px 0"><b class=err>⚠ 선택과목과 다른 반에 배정된 학생 ${l.length}명</b>${l.length>20?`<div class=mut>인원이 많습니다. 나이스 파일이 과목별로 나뉘어 있는지 먼저 확인하세요.</div>`:""}${l.map(({x,k,t})=>`<div style="margin:6px 0">${esc(x.id)} <b>${esc(x.nm)}</b> 학생의 기존 선택은 ${nm(x.d)}반이지만 ${nm(t)}반(${k}반)에 배정되었습니다. ${nm(t)}로 선택과목을 변경하시겠습니까? <button data-mis="${esc(x.id)}" data-to="${t}">${nm(t)}로 변경</button> <button data-mis="${esc(x.id)}" data-to="${x.d}">기존 선택(${nm(x.d)}) 유지</button></div>`).join("")}</div>`}
 function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건</div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
  <div style="margin-bottom:6px"><button id=tpN>📥 나이스 반편성 양식 받기</button> <span class=mut>(이전반·이전번호·성명은 채워져 있고, 새 반·번호를 적으면 됩니다)</span></div><input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 전입생으로 명렬에 추가할 학생 ${pn.nw.length}명${pn.nw.length?`: <b>${pn.nw.map(y=>esc(`${y.nm}(새 ${y.k}반)`)).join(", ")}</b>`:""}, 성적이 없어 전입으로 볼 학생 ${Object.keys(pn.as).filter(id=>!pn.sc[id]).length+pn.nw.filter(y=>!y.s).length}명, 저장하면 전출로 보고 반편성에서 제외할 학생 ${pn.miss}명${pn.miss?`: <b>${(R[g]||[]).filter(x=>!pn.as[x.id]).map(x=>esc(`${x.c}반 ${x.n}번 ${x.nm}`)).join(", ")}</b><br>전출생이 아닌 학생이 보이면 저장하지 말고 파일의 이름, 생년월일을 확인하세요.`:""}</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
  <div style="margin:8px 0"><button class=p id=nbal ${N[g]&&!pn?"":"disabled"}>균등 반편성 (나이스 파일 기준)</button> <span class=mut id=nst>${N[g]&&!pn?"저장한 나이스 파일의 학생, 기준성적, 반 구성으로 편성합니다.":"나이스 파일을 올리고 저장하면 누를 수 있습니다."}</span></div>
-  ${!noSel(g)&&N[g]?`<div style="margin:6px 0">일본어반 <input id=nnj type=number min=1 value="${jCount(g,new Set(Object.values(N[g])).size)}" style="width:56px">개, 나머지는 중국어반<br>${laySel()}</div>`:""}
+  ${!noSel(g)&&N[g]?`<div style="margin:6px 0">일본어반 <input id=nnj type=number min=1 value="${jCount(g,new Set(Object.values(N[g])).size)}" style="width:56px">개 (앞반부터), 나머지 뒷반은 중국어반</div>`:""}
   <div id=nout>${cur&&cur.g===g&&cur.neis?`<h2>📘 나이스 파일 기준 균등 반편성 결과</h2><button class=p id=npub style="margin-bottom:6px">이 결과 저장 (선생님에게 공개)</button>${resV(cur)}`:""}</div>
-  ${misBox(g)}
   <div class=mut>새 파일을 저장하면 기존 배정과 이 학년의 교환 내역이 모두 대체됩니다.</div></div>`}
 const fT=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
 const ord=w=>w.rt||w.at||0,byOrd=(x,y)=>ord(x)-ord(y)||String(x.id).localeCompare(String(y.id));
@@ -558,7 +555,7 @@ function parseNeis(wb,L){const as={},sc={},bad=[],nw=[],byNB={},byCN={},byN={},b
  return{as,sc,bad,nw,miss:L.length-Object.keys(as).length}}
 function bindAdmin2(){const g=window._ag;
   const fn=$("#fn");if(fn)fn.onchange=async()=>{const f=fn.files[0];if(!f)return;try{pn=parseNeis(XLSX.read(await f.arrayBuffer(),{type:"array"}),R[g])}catch(e){pn={err:e.message}}if(pn&&!pn.err){window._lg=lgDef(g,pn.as);window._lgG=g}draw()};
- const sn=$("#svn");if(sn)sn.onclick=async()=>{if(RR[g])await put("rosters",g,{json:JSON.stringify(withNew(g,pn)),grade:+g.slice(1)});await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:""});await clearSw(g);pn=null;draw()};
+ const sn=$("#svn");if(sn)sn.onclick=async()=>{if(RR[g])await put("rosters",g,{json:JSON.stringify(withNew(g,pn)),grade:+g.slice(1)});await put("neis",g,{json:JSON.stringify(pn.as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify(lgGet())});await clearSw(g);pn=null;draw()};
  document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
  const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
@@ -621,7 +618,7 @@ function adminV(){
  <input readonly onclick="this.select()" style="width:100%;margin-top:4px" value="${esc(location.href.split("#")[0])}#g${n}"></div></div>
  <div ${sh("2")}>${has?`${outBox(g)}${scBox(g)}<div class=box><h2>자체 반 편성 (테스트·연습용)</h2><div class=mut style="margin-bottom:4px">무작위 반편성은 연습용이라 <b>선택과목(일본어/중국어)만 고려</b>하고 성별·작년 반·특이사항·분리 학생은 고려하지 않고 무작위로 편성합니다. 그래서 몰린 반이 자연스럽게 생깁니다.</div>${testOn(g)?`<div class=sepbox><b>🧪 테스트용 반편성이 선생님들에게 공개 중입니다.</b><div class=mut style="color:inherit">선생님 화면에 "테스트용" 안내가 표시됩니다. 아래 나이스 반배정 파일을 저장하면 안내가 모두 사라집니다. <button id=dtp>테스트 반편성 내리기</button></div></div>`:`<div class=mut>${NN[g]?"⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있어, 선생님 화면에는 나이스 배정이 보이고 테스트 표시도 없습니다. ":""}<b>🧪 연습용 반배정 등록하기</b>를 누르면 지금 편성 결과(없으면 새로 편성)가 선생님들에게 테스트용으로 공개되고, 기준성적은 랜덤으로 들어갑니다. 나이스 파일을 등록하면 해제됩니다.</div>`}
  <div class=mut>균등 반편성은 등록한 기준성적, 성별, 선택과목(2학년), 분리 학생, 작년 반, 특이사항, 운동부를 모두 고려합니다.</div>
-  ${noSel(g)?"":laySel()}<div id=opts style="margin:8px 0">${optsV(g)}</div>
+  <div id=opts style="margin:8px 0">${optsV(g)}</div>
  <button id=run>무작위 반편성</button> <button class=p id=runb>균등 반편성 (명렬 기준)</button> <button class=p id=reg style="background:var(--c4);border-color:var(--c4);font-size:15px;padding:6px 14px">🧪 연습용 반배정 등록하기</button> <span id=st class=mut></span>
  ${cfmReg?`<div class=sepbox style="margin-top:8px"><b class=err>⚠ 이 학년에는 나이스 반배정이 이미 등록되어 있습니다.</b><div>연습용으로 등록하면 나이스 배정과 교환 내역이 삭제되고, 선생님 화면이 연습용(테스트) 배정으로 바뀝니다.</div><button class=p id=reg2>그래도 연습용으로 등록</button> <button id=reg0>취소</button></div>`:""}
  <div id=out>${cur&&cur.g===g&&cur.neis?"":cur&&cur.g===g?resV(cur):P[g]?resV(mk(g,P[g])):""}</div></div>
@@ -752,9 +749,7 @@ function bindAdmin(){
   const nj=$("#nnj");if(nj)nj.onchange=()=>{(window._nj=window._nj||{})[window._ag]=nj.value;if(cur&&cur.neis)cur=null;draw()};
   const np=$("#npub");if(np)np.onclick=async()=>{if(!np.dataset.ok){np.dataset.ok=1;np.textContent="저장된 나이스 배정과 교환 내역을 이 결과로 바꿉니다. 한 번 더 누르면 저장";return}
     const g=window._ag,r=cur,as={},rg=a=>a.length?[a[0],a[a.length-1]]:null;r.L.forEach(x=>as[x.id]=x.nc);np.disabled=true;
-    try{if(!await put("neis",g,{json:JSON.stringify(as),grade:+g.slice(1),lang:""}))throw new Error(msg);await clearSw(g);if(PP[g])await del("plans",g);cur=null;window._lgG=null;msg="저장했습니다. 선생님들이 볼 수 있습니다.";draw()}catch(e){np.disabled=false;np.textContent="저장 실패: "+(e.message||e.code)+" (다시 누르기)"}};
-  document.querySelectorAll("[data-mis]").forEach(b=>b.onclick=async()=>{const g=window._ag;b.disabled=true;const L=RR[g].map(x=>String(x.id)===b.dataset.mis?{...x,d:b.dataset.to,ok:1}:x);if(await put("rosters",g,{json:JSON.stringify(L),grade:+g.slice(1)})){RR[g]=L;if(R[g])R[g]=R[g].map(x=>String(x.id)===b.dataset.mis?{...x,d:b.dataset.to,ok:1}:x);cur=null}draw()});
-  document.querySelectorAll(".lay").forEach(e=>e.onchange=()=>{window._lay=e.value;cur=null;draw()});
+    try{if(!await put("neis",g,{json:JSON.stringify(as),grade:+g.slice(1),lang:noSel(g)?"":JSON.stringify({j:rg(r.K.slice(0,r.nJ)),c:rg(r.K.slice(r.nJ))})}))throw new Error(msg);await clearSw(g);if(PP[g])await del("plans",g);cur=null;window._lgG=null;msg="저장했습니다. 선생님들이 볼 수 있습니다.";draw()}catch(e){np.disabled=false;np.textContent="저장 실패: "+(e.message||e.code)+" (다시 누르기)"}};
   const nb=$("#nbal");if(nb)nb.onclick=()=>doBal(runNeis,"#nst");
   const run=$("#run");if(run)run.onclick=()=>{$("#st").textContent="편성 중…";setTimeout(()=>{cur=runPlan(window._ag);selCls=null;draw()},30)};
  document.querySelectorAll("[data-k]").forEach(t=>t.onclick=()=>{selCls=+t.dataset.k;$("#cd").innerHTML=clsV(cur||mk(window._ag,P[window._ag]),selCls)});
@@ -813,14 +808,10 @@ function colorSep(M,adj,k){const ids=new Set(M.map(x=>x.id)),nb={};M.forEach(x=>
 /* 나이스 파일 기준 편성의 일본어반 수 (앞반부터). 직접 정하지 않으면 선택 인원 비율로 계산 */
 function jCount(g,K){if(noSel(g))return K;const B=(RR[g]||R[g]).filter(x=>!x.out),c=B.filter(x=>x.d==="c").length,j=B.length-c;if(!c)return K;if(!j)return 0;
  const v=parseInt((window._nj||{})[g])||Math.round(K*j/B.length);return Math.min(K-1,Math.max(1,v))}
-/* 일본어반 먼저 센 순번을 실제 반 번호로: fb=앞반 일본어/뒷반 중국어, oe=홀수 일본어/짝수 중국어 */
-function layout(nJ,T){const all=[...Array(T)].map((_,i)=>i+1);if((window._lay||"fb")!=="oe")return all;
- const J=all.filter(k=>k%2).slice(0,nJ),C=all.filter(k=>!(k%2)).slice(0,T-nJ),rest=all.filter(k=>!J.includes(k)&&!C.includes(k));while(J.length<nJ)J.push(rest.shift());while(C.length<T-nJ)C.push(rest.shift());return J.concat(C)}
-function laySel(){return`<label style="display:inline-block;margin:6px 0">균등 반편성 반 배치 <select class=lay><option value=fb>앞반 일본어, 뒷반 중국어</option><option value=oe ${window._lay==="oe"?"selected":""}>홀수반 일본어, 짝수반 중국어</option></select></label>`}
 function runNeis(g){const B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),m={};B.forEach(x=>{const k=N[g][x.id];if(k)(m[k]=m[k]||[]).push(x)});
- const K=Object.keys(m).map(Number).sort((a,b)=>a-b),nJ=jCount(g,K.length),P=layout(nJ,K.length).map(i=>K[i-1]);
- const r=runBal(g,nJ,K.length-nJ);if(r){r.L=r.L.map(x=>({...x,nc:P[x.nc-1]}));r.neis=true;r.K=K;r.nJ=nJ;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>P[k-1]+"반"))}return r}
-function runBal(g,nJ,nC0){const{N,j,c}=cntOf(g),nC=nC0??((j&&c)?window._nc:(c?N:0)),B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),V=B.filter(x=>x.s),av=Math.round(V.reduce((a,x)=>a+x.s,0)/(V.length||1));B.forEach(x=>{if(!x.s&&x.ns){x.s=av;x.nm+=" (전입)"}});const as=plan(B.map(x=>({...x})),nJ??N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;if(nJ===undefined&&!noSel(g)){const q=layout(N-nC,N);r.L=r.L.map(x=>({...x,nc:q[x.nc-1]}))}const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
+ const K=Object.keys(m).map(Number).sort((a,b)=>a-b),nJ=jCount(g,K.length);
+ const r=runBal(g,nJ,K.length-nJ);if(r){r.L=r.L.map(x=>({...x,nc:K[x.nc-1]}));r.neis=true;r.K=K;r.nJ=nJ;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>K[k-1]+"반"))}return r}
+function runBal(g,nJ,nC0){const{N,j,c}=cntOf(g),nC=nC0??((j&&c)?window._nc:(c?N:0)),B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),V=B.filter(x=>x.s),av=Math.round(V.reduce((a,x)=>a+x.s,0)/(V.length||1));B.forEach(x=>{if(!x.s&&x.ns){x.s=av;x.nm+=" (전입)"}});const as=plan(B.map(x=>({...x})),nJ??N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
 /* ---------- 기준성적 등록 ---------- */
 let scMsg="";
 function outBox(g){const o=(RR[g]||R[g]).filter(x=>x.out).sort((a,b)=>a.c-b.c||a.n-b.n);return`<div class=box><h2>반편성에서 제외된 학생 (${g.slice(1)}학년): ${o.length}명</h2>${o.length?`<div class=mut style="margin-bottom:6px">명렬에는 있지만 저장한 나이스 반편성 파일에 없어 전출로 처리한 학생입니다.</div><div class=sc><table><tr><th>현재 반<th>번호<th>성명<th>성별</tr>${o.map(x=>`<tr><td>${x.c}<td>${x.n}<td>${esc(x.nm)}<td>${sxl(x.g)}</tr>`).join("")}</table></div>`:`<div class=mut>제외된 학생이 없습니다. 나이스 반편성 파일을 저장하면 파일에 없는 학생이 여기에 표시됩니다.</div>`}</div>`}
