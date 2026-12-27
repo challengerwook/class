@@ -267,14 +267,14 @@ function bindGrade(){
 /* ---------- 다음 학년 같은 반 희망 ---------- */
 const pkey=x=>[x.a,x.b].sort().join("|");
 function togV(s){const grp={};G.filter(x=>x.a===s.id||x.b===s.id).forEach(x=>{const p=x.a===s.id?x.b:x.a;(grp[p]=grp[p]||[]).push(x)});
- return`<div class=sepbox><h2>🤝 다음 학년 같은 반 학생</h2><div class=mut>제2외국어가 같으면 같은 반에 우선 배치합니다. 다르면 적용하지 않습니다. 분리 학생 조건이 항상 먼저입니다.</div>
+ return`<div class=sepbox><h2>🤝 같은 반 배정</h2><div class=mut>제2외국어가 같으면 같은 반에 우선 배치합니다.</div>
  ${Object.entries(grp).map(([p,l])=>`<div class=cand style="cursor:default"><b>${esc(lab(byId(p)))}</b> <span class=mut>(${p})</span>${S.some(x=>pkey(x)===pkey(l[0]))?`<div class=err>분리 학생으로도 등록되어 있어 같은 반에 배치하지 않습니다.</div>`:""}${l.map(x=>`<div class=mut>· ${esc(who(x))}${x.r?": "+esc(x.r):""} ${own(x)?`<button data-del="sep:${x.id}">내 등록 삭제</button>`:""}</div>`).join("")}</div>`).join("")||`<div class=mut>등록된 학생이 없습니다.</div>`}
  <div style="margin-top:8px"><input id=qt placeholder="이름 또는 학번으로 검색" style="width:100%"><div id=rest></div>
- <input id=rt placeholder="사유 (선택) ex. 적응에 도움이 되는 친구" maxlength=300 style="width:100%;margin-top:6px"><div id=te class=err></div><button class=p id=regt style="margin-top:6px">같은 반 학생 등록 (<span id=pt>${pickT.size}</span>명)</button></div></div>`}
+ <input id=rt placeholder="사유 (선택) ex. 적응에 도움이 되는 친구" maxlength=300 style="width:100%;margin-top:6px"><div id=te class=err></div><button class=p id=regt style="margin-top:6px">같은 반 배정</button></div></div>`}
 function bindT(s){const q=$("#qt");if(!q)return;
  const show=()=>{const v=q.value.trim(),ex=new Set([...G,...S].filter(x=>x.a===s.id||x.b===s.id).map(x=>x.a===s.id?x.b:x.a));
   $("#rest").innerHTML=v?all().filter(x=>x.id!==s.id&&!ex.has(x.id)&&(x.nm.includes(v)||x.id.startsWith(v))).slice(0,30).map(x=>`<div class="cand ${pickT.has(x.id)?"pk":""}" data-tp="${x.id}">${pickT.has(x.id)?"✔ ":""}${x.id} · ${esc(lab(x))} <span class=mut>${sxl(x.g)} ${lgl(x)}</span></div>`).join("")||`<div class=mut>검색 결과 없음 (이미 등록했거나 분리 학생은 제외)</div>`:"";
-  document.querySelectorAll("[data-tp]").forEach(c=>c.onclick=()=>{const p=c.dataset.tp;pickT.has(p)?pickT.delete(p):pickT.add(p);$("#pt").textContent=pickT.size;show()})};
+  document.querySelectorAll("[data-tp]").forEach(c=>c.onclick=()=>{const p=c.dataset.tp;pickT.has(p)?pickT.delete(p):pickT.add(p);show()})};
  q.oninput=show;
  $("#regt").onclick=async()=>{if(!pickT.size){$("#te").textContent="같은 반으로 붙일 학생을 먼저 선택하세요.";return}
   const r=$("#rt").value.trim().slice(0,300);for(const p of pickT){const[a,b]=[s.id,p].sort();await put("sep",`${a}_${b}_${me}_${slug()}_tog`,{a,b,u:me,n:myName,r,k:"tog"})}
