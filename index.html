@@ -422,6 +422,7 @@ function misBox(g){const l=misList(g);if(!l.length)return"";const nm=d=>d==="c"?
 function neisBox(g){if(!g)return"";const A=N[g]?asgOf(g):null;
  return`<div class=box><h2>나이스 예상 반배정 등록 (${g.slice(1)}학년)</h2>${A?`<div class=ok>등록됨: ${Object.keys(N[g]).length}명 · 승인된 교환 ${W.filter(w=>w.g===g&&w.st==="a").length}건</div>`:`<div class=mut>아직 등록되지 않았습니다. (명렬을 먼저 등록하세요)</div>`}
  <div style="margin-bottom:6px"><button id=tpN>📥 나이스 반편성 양식 받기</button> <span class=mut>(이전반·이전번호·성명은 채워져 있고, 새 반·번호를 적으면 됩니다)</span></div><input type=file id=fn accept=".xlsx,.xls,.csv"><div>${pn?(pn.err?`<span class=err>${esc(pn.err)}</span>`:`<div>${Object.keys(pn.as).length}명 매칭 · 전입생으로 명렬에 추가할 학생 ${pn.nw.length}명${pn.nw.length?`: <b>${pn.nw.map(y=>esc(`${y.nm}(새 ${y.k}반)`)).join(", ")}</b>`:""}, 성적이 없어 전입으로 볼 학생 ${Object.keys(pn.as).filter(id=>!pn.sc[id]).length+pn.nw.filter(y=>!y.s).length}명, 저장하면 전출로 보고 반편성에서 제외할 학생 ${pn.miss}명${pn.miss?`: <b>${(R[g]||[]).filter(x=>!pn.as[x.id]).map(x=>esc(`${x.c}반 ${x.n}번 ${x.nm}`)).join(", ")}</b><br>전출생이 아닌 학생이 보이면 저장하지 말고 파일의 이름, 생년월일을 확인하세요.`:""}</div>`):""}</div>${(pn&&!pn.err)||A?lgV(g):""}
+ ${floorBox(g)}
  <div style="margin:8px 0"><button class=p id=nbal ${N[g]&&!pn?"":"disabled"}>균등 반편성 (나이스 파일 기준)</button> <span class=mut id=nst>${N[g]&&!pn?"저장한 나이스 파일의 학생, 기준성적, 반 구성으로 편성합니다.":"나이스 파일을 올리고 저장하면 누를 수 있습니다."}</span></div>
   ${!noSel(g)&&N[g]?`<div style="margin:6px 0">일본어반 <input id=nnj type=number min=1 value="${jCount(g,new Set(Object.values(N[g])).size)}" style="width:56px">개, 나머지는 중국어반<br>${laySel()}</div>`:""}
   <div id=nout>${cur&&cur.g===g&&cur.neis?`<h2>📘 나이스 파일 기준 균등 반편성 결과</h2><button class=p id=npub style="margin-bottom:6px">이 결과 저장 (선생님에게 공개)</button>${resV(cur)}`:""}</div>
@@ -638,7 +639,7 @@ function adminV(){
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
  ${statV(g,has)}
  <div class=ut>${[["1","① 준비"],["2","② 반배정"],["3","③ 요청 관리"],["4","④ 내보내기"]].map(([k,t])=>`<button class="${at===k?"on":""}" data-at="${k}">${t}${k==="3"&&pq?`<span class=bdg>${pq}</span>`:""}</button>`).join("")}</div>
- <div ${sh("1")}>${floorBox(g)}${has?goneBox(g):""}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
+ <div ${sh("1")}>${has?goneBox(g):""}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
  <div class=box><h2>${n}학년 선생님께 보낼 링크</h2><div class=mut>이 사이트 주소 뒤에 #g${n} 을 붙인 주소입니다. 선생님은 이름과 비밀번호를 입력해 들어옵니다. ${n}학년 선생님 비밀번호로 들어오면 ${n}학년만 보입니다.</div>
@@ -814,7 +815,7 @@ function parseFloors(t){const of={},list=String(t||"").split(",").map(v=>v.trim(
  for(let i=0;i<list.length;i++){const m=list[i].match(/^(\d+)\s*(?:반)?\s*(?:[-~]\s*(\d+)\s*(?:반)?)?$/);if(!m||+(m[2]||m[1])<+m[1]||+(m[2]||m[1])>99)return{err:"형식을 확인해 주세요. 예: 1-3, 4-13"};
   for(let k=+m[1];k<=+(m[2]||m[1]);k++){if(of[k]!==undefined)return{err:`${k}반이 두 층에 겹쳐 있습니다.`};of[k]=i}}
  return{of,n:list.length,list}}
-function floorBox(g){const p=parseFloors(FLOOR[g]);return`<div class=box><h2>${g.slice(1)}학년 층별 반 설정</h2><div class=mut>같은 층에 있는 반을 묶어 쉼표로 나눠 적어 주세요. 예: 1-3, 4-13</div><input id=flr value="${esc(FLOOR[g]||"")}" style="width:100%;margin:6px 0"><div id=flm class=err></div><button class=p id=flsv>층 설정 저장</button>${p.n?`<div class=mut>${p.list.map((v,i)=>`${i+1}번째 층: ${esc(v)}반`).join(" · ")}</div>`:""}</div>`}
+function floorBox(g){const p=parseFloors(FLOOR[g]);return`<div class=sepbox style="margin:8px 0"><h2>${+g.slice(1)+1}학년 층별 반 설정</h2><div class=mut>같은 층에 있는 반을 묶어 쉼표로 나눠 적어 주세요. 예: 1-3, 4-13</div><input id=flr value="${esc(FLOOR[g]||"")}" style="width:100%;margin:6px 0"><div id=flm class=err></div><button class=p id=flsv>층 설정 저장</button>${p.n?`<div class=mut>${p.list.map((v,i)=>`${i+1}번째 층: ${esc(v)}반`).join(" · ")}</div>`:""}</div>`}
 /* 분리 대상은 다른 반, 층분리 대상(fadj)은 다른 층이 되도록 배정. 못 찾으면 null */
 function solve(V,adj,dom,fadj,F){for(let t=0;t<20;t++){const col={},size={};let steps=0;
   const free=v=>dom[v].filter(c=>![...(adj[v]||[])].some(p=>col[p]===c)&&![...(fadj[v]||[])].some(p=>p in col&&F(col[p])===F(c)));
@@ -828,7 +829,7 @@ function floorPlan(g,L,nJ,nC,q){const M=new Map(L.map(x=>[x.id,x])),adj={},fadj=
  const fp=parseFloors(FLOOR[g]),real=k=>q?q[k-1]:k,F=k=>fp.of[real(k)],rng=(a,n)=>[...Array(Math.max(0,n))].map((_,i)=>a+i+1),dom={};
  L.forEach(x=>dom[x.id]=x.d==="c"?rng(nJ,nC):rng(0,nJ));
  const nm=id=>`${M.get(id).nm}(${id})`,pairs=FV.flatMap(a=>[...fadj[a]].filter(b=>a<b).map(b=>[a,b])),plist=l=>l.map(([a,b])=>`${nm(a)} ↔ ${nm(b)}`);
- if(!(fp.n>1))return{err:["층 설정이 없거나 한 층뿐입니다. ① 준비 탭에서 층별 반을 설정해 주세요.",...plist(pairs)]};
+ if(!(fp.n>1))return{err:["층 설정이 없거나 한 층뿐입니다. ② 반배정 탭의 나이스 예상 반배정 칸에서 층별 반을 설정해 주세요.",...plist(pairs)]};
  const miss=rng(0,nJ+nC).map(real).filter(k=>fp.of[k]===undefined);if(miss.length)return{err:[`층 설정에 빠진 반이 있습니다: ${miss.join(", ")}반`]};
  const fonly=solve(FV,fadj,dom,fadj,F);
  if(!fonly){const why=[],seen=new Set();
