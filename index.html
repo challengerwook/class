@@ -82,7 +82,7 @@ td,th{padding:5px 8px}th{background:var(--card);font-weight:600}
 const TY=[["은둔형","조용하고 혼자 있기 좋아해 소외될 가능성이 높은 학생"],["특이형","장애가 있어 학생 관리에 어려움이 있는 학생"],["문제형","문제를 일으키는 빈도가 높아 어려움이 있는 학생"],["민원형","학부모 관련 민원에 어려움이 있는 학생"],["축구부","운동부 · 축구부 소속 학생"],["육상부","운동부 · 육상부 소속 학생"]];
 const NOMEMO=[4,5],TI=TY.map((_,i)=>i),EM=["","","","","⚽","🏃"];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let DD=[],selW=new Set(),selP=new Set(),applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],SS=[],GG=[],G=[],pickT=new Set(),WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null,tr={on:false,q:"",id:null},toK=0,WP=[],PI=[],pinTrial=[],showApS=false,showApP=false;
+let DD=[],selW=new Set(),selP=new Set(),applyingSw=false,ver=0,CC=null,dsT,mtab="pend",admC=null,N={},W=[],view="reg",trial=[],selA=1,selS=null,showW=false,band=.5,rst=false,pn=null,db,user,dl,me,isAdmin=false,R={},S=[],F=[],P={},names={},sel=null,cls=null,pick=new Set(),pend=null,cur=null,dirty=false,selCls=null,msg="",MD={},NL={},ack=false,DC=null,pg=2,RR={},FF=[],FLOOR={},flOn=false,SS=[],GG=[],G=[],pickT=new Set(),WW=[],NN={},NNL={},PP={},PM={},pl=null,tAck={},cfmReg=false,gd=3,TYM=null,tr={on:false,q:"",id:null},toK=0,WP=[],PI=[],pinTrial=[],showApS=false,showApP=false;
 const all=()=>Object.values(R).flat(),byId=id=>all().find(x=>x.id===id),lab=x=>x?`${x.c}반 ${x.n}번 ${x.nm}`:"?",nm=u=>names[u]||"선생님";
 /* ===== Supabase 설정: 아래 두 값을 본인 프로젝트 값으로 바꾸세요 ===== */
 const SUPABASE_URL="https://hngikbfrscvtikjmwywh.supabase.co",TEMAIL="teacher@example.com",AEMAIL="admin@example.com",SUPABASE_KEY="sb_publishable_deVj2ngWlHfMd9t5n190mg_aAPTkyev";
@@ -133,7 +133,7 @@ async function init(){
  sub("rosters",d=>{RR={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{RR[x.id]=JSON.parse(x.data().json)}catch(e){}})});
  sub("sep",d=>{const all=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.a/10000))&&okG(Math.floor(+x.b/10000)));SS=all.filter(x=>x.k!=="tog");GG=all.filter(x=>x.k==="tog")});
  sub("flags",d=>{FF=d.map(x=>({id:x.id,...x.data()})).filter(x=>okG(Math.floor(+x.sid/10000)))});
- if(isAdmin)sub("neisid",d=>{NID={};GONE={};d.forEach(x=>{const gone=x.id.startsWith("gone_"),k=x.id.replace("gone_","");if(!okG(+k.slice(1)))return;try{(gone?GONE:NID)[k]=JSON.parse(x.data().json)}catch(e){}})});
+ if(isAdmin)sub("neisid",d=>{NID={};GONE={};FLOOR={};d.forEach(x=>{if(x.id.startsWith("floor_")){FLOOR[x.id.slice(6)]=x.data().text||"";return}const gone=x.id.startsWith("gone_"),k=x.id.replace("gone_","");if(!okG(+k.slice(1)))return;try{(gone?GONE:NID)[k]=JSON.parse(x.data().json)}catch(e){}})});
  sub("neis",d=>{NN={};NNL={};d.forEach(x=>{if(!okG(+x.id.slice(1)))return;try{NN[x.id]=JSON.parse(x.data().json)}catch(e){}try{const l=x.data().lang;NNL[x.id]=l?JSON.parse(l):null}catch(e){}})});
  if(isAdmin){try{DD=JSON.parse(localStorage.getItem("swdraft:"+me)||"[]")}catch(e){DD=[]}}
  sub("swaps",d=>{const l=d.map(x=>({id:x.id,...x.data()})).filter(w=>okG(+String(w.g).slice(1)));WW=l.filter(w=>!w.pin);WP=l.filter(w=>w.pin)});
@@ -210,7 +210,7 @@ function bindM(){
   if(!v&&!(f0&&NOMEMO.includes(f0.t))){i.style.borderColor="var(--c2)";i.placeholder="입력해야 저장됩니다";i.focus();return}
   delete MD[k];let ok=false;
   if(k[0]==="f"){const f=F.find(x=>x.id===id);if(f)ok=await put("flags",id,{sid:f.sid,t:f.t,u:f.u,n:f.n,m:v})}
-  else{const x=S.find(y=>y.id===id);if(x)ok=await put("sep",id,{a:x.a,b:x.b,u:x.u,n:x.n,r:v})}
+  else{const x=S.find(y=>y.id===id);if(x)ok=await put("sep",id,{a:x.a,b:x.b,u:x.u,n:x.n,r:v,fl:!!x.fl})}
   if(ok){SV[k]=1;draw();setTimeout(()=>{delete SV[k];document.querySelectorAll("[data-ok]").forEach(e=>{if(e.dataset.ok===k)e.remove()})},2000)}};
  document.querySelectorAll("[data-mk]").forEach(i=>{i.oninput=()=>{MD[i.dataset.mk]=i.value;i.style.borderColor=""};i.onkeydown=e=>{if(e.key==="Enter"){const k=i.dataset.mk;i.blur();save(k)}}});
  document.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>save(b.dataset.ms));
@@ -229,9 +229,9 @@ function detail(s){
  const fl=F.filter(f=>f.sid===s.id);
  return`<h2>${esc(lab(s))} <span class=mut>학번 ${s.id} · ${sxl(s.g)} · ${esc(s.b)}</span></h2>
  <div class=sepbox><h2>🔗 분리 학생 (같은 반 배정 금지)</h2>
- ${Object.keys(grp).length?Object.entries(grp).map(([p,l])=>`<div class=cand style="cursor:default"><b>${esc(lab(byId(p)))}</b> <span class=mut>(${p})</span>${l.map(x=>`<div class=mut>· ${esc(who(x))}: ${esc(x.r||"사유 없음")} ${own(x)?`<button data-del="sep:${x.id}">내 등록 삭제</button>`:""}</div>`).join("")}</div>`).join(""):`<div class=mut>등록된 분리 학생이 없습니다.</div>`}
+ ${Object.keys(grp).length?Object.entries(grp).map(([p,l])=>`<div class=cand style="cursor:default"><b>${esc(lab(byId(p)))}</b> <span class=mut>(${p})</span>${l.map(x=>`<div class=mut>· ${x.fl?`<span class=tg style="background:var(--sep)">층분리</span> `:""}${esc(who(x))}: ${esc(x.r||"사유 없음")} ${own(x)?`<button data-fl="${x.id}">${x.fl?"층분리 해제":"층분리 설정"}</button> `:""}${own(x)?`<button data-del="sep:${x.id}">내 등록 삭제</button>`:""}</div>`).join("")}</div>`).join(""):`<div class=mut>등록된 분리 학생이 없습니다.</div>`}
  <div style="margin-top:8px"><input id=q placeholder="이름 또는 학번으로 검색" style="width:100%"><div id=res></div>
- <input id=rs placeholder="분리 사유 (필수) ex. 학폭, 쌍둥이, 갈등 등" maxlength=300 style="width:100%;margin-top:6px"><div id=re class=err></div><button class=p id=reg style="margin-top:6px">선택한 학생 등록 (<span id=pc>${pick.size}</span>명)</button></div></div>
+ <input id=rs placeholder="분리 사유 (필수) ex. 학폭, 쌍둥이, 갈등 등" maxlength=300 style="width:100%;margin-top:6px"><div style="margin-top:6px"><button id=flb class="${flOn?"on":""}">🏢 층분리 ${flOn?"선택됨":"선택"}</button> <span class=mut>다른 층의 반에 배치합니다.</span></div><div id=re class=err></div><button class=p id=reg style="margin-top:6px">선택한 학생 등록 (<span id=pc>${pick.size}</span>명)</button></div></div>
  ${togV(s)}
  <div class=box><h2>특이사항 표시</h2><input id=fm placeholder="메모 (은둔형·특이형·문제형·민원형은 필수 / 축구부·육상부는 선택)" maxlength=200 style="width:100%"><div id=fe class=err style="margin-bottom:6px"></div>
  <div>${TY.map((t,i)=>{const m=fl.find(f=>f.t===i&&f.u===me&&(f.n||"")===myName);return`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border-radius:8px;background:color-mix(in srgb,var(--c${i}) 22%,var(--bg));border:2px solid ${m?`var(--c${i})`:"transparent"}"><b>${EM[i]}${t[0]}</b><span style="flex:1;min-width:140px;opacity:.8">${t[1]}</span><button data-f="${i}">${m?"표시 해제":"표시하기"}</button></div>`}).join("")}</div>
@@ -247,11 +247,13 @@ async function put(col,id,data){try{await db.collection(col).doc(id).set(data);r
 async function del(col,id){try{await db.collection(col).doc(id).delete()}catch(e){msg="삭제 실패: "+(e.message||e.code);draw()}}
 function bindGrade(){
  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;showW=view==="asg";draw()});if(view==="asg")return bindA();if(view==="memo")return bindM();
- document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=+b.dataset.c;sel=null;pick.clear();pickT.clear();draw()});
- document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel=b.dataset.s;pick.clear();pickT.clear();draw()});
+ document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cls=+b.dataset.c;sel=null;pick.clear();pickT.clear();flOn=false;draw()});
+ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel=b.dataset.s;pick.clear();pickT.clear();flOn=false;draw()});
  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>del("sep",b.dataset.del.slice(4)));
  const s=sel&&byId(sel);if(!s)return;
  bindT(s);
+ const fb=$("#flb");fb.onclick=()=>{flOn=!flOn;fb.className=flOn?"on":"";fb.textContent=`🏢 층분리 ${flOn?"선택됨":"선택"}`};
+ document.querySelectorAll("[data-fl]").forEach(b=>b.onclick=()=>{const x=S.find(y=>y.id===b.dataset.fl);if(!x)return;const{id,...d}=x;put("sep",id,{...d,fl:!x.fl})});
  const q=$("#q");q.oninput=()=>{$("#res").innerHTML=cands(s,q.value);bindC(s,q)};
  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{const t=+b.dataset.f,id=`${s.id}_${t}_${me}_${slug()}`;
   if(F.find(f=>f.id===id))await del("flags",id);else{const m=$("#fm").value.trim().slice(0,200);
@@ -261,7 +263,7 @@ function bindGrade(){
  $("#fm").oninput=()=>{$("#fe").textContent="";$("#fm").style.borderColor=""};
  $("#reg").onclick=async()=>{if(!pick.size){msg="등록할 학생을 먼저 선택하세요.";draw();return}
   const r=$("#rs").value.trim().slice(0,300);if(!r){$("#re").textContent="분리 사유를 반드시 입력해야 등록됩니다.";$("#rs").style.borderColor="var(--c2)";$("#rs").focus();return}
-  for(const p of pick){const [a,b]=[s.id,p].sort();await put("sep",`${a}_${b}_${me}_${slug()}`,{a,b,u:me,n:myName,r})}
+  for(const p of pick){const [a,b]=[s.id,p].sort();await put("sep",`${a}_${b}_${me}_${slug()}`,{a,b,u:me,n:myName,r,fl:flOn})}flOn=false;
   pick.clear();msg="";draw()};
 }
 /* ---------- 다음 학년 같은 반 희망 ---------- */
@@ -524,7 +526,7 @@ async function xlsxReg(){
 /* ---------- 분리 이력 (다음 학년도 반편성용) ---------- */
 let hp=null;
 const hk=x=>String(x??"").replace(/\s/g,""),hb=x=>String(x??"").replace(/\D/g,"").slice(-6);
-function histPairs(src=S){const m={};src.forEach(s=>{const[a,b]=[s.a,s.b].sort(),k=a+"|"+b;(m[k]=m[k]||{a,b,r:new Set()});String(s.r||"").trim()&&m[k].r.add(String(s.r).trim())});return Object.values(m)}
+function histPairs(src=S){const m={};src.forEach(s=>{const[a,b]=[s.a,s.b].sort(),k=a+"|"+b;(m[k]=m[k]||{a,b,r:new Set()});if(s.fl)m[k].f=1;String(s.r||"").trim()&&m[k].r.add(String(s.r).trim())});return Object.values(m)}
 function histBox(g){const n=g.slice(1);
  if(n==="1"){const P=histPairs(),nb=[...new Set(P.flatMap(p=>[p.a,p.b]))].filter(id=>!hb((byId(id)||{}).b)).length;
   return`<div class=box><h2>분리 학생 내보내기 (내년 2학년 반편성용)</h2>
@@ -543,9 +545,9 @@ function hpV(){if(hp.err)return`<div class=err>${esc(hp.err)}</div>`;if(hp.done)
  ${hp.tg?`<div>같은 반 희망: 등록할 쌍 ${hp.tg.ok.length} · 이미 등록됨 ${hp.tg.dup} · 찾지 못함 ${hp.tg.miss.length}</div>${hp.tg.ok.some(p=>p.weak)?`<div class=err>같은 반 희망 중 이름만으로 찾은 쌍(확인 필요): ${esc(hp.tg.ok.filter(p=>p.weak).map(p=>L(p.A)+" ↔ "+L(p.B)).join(", "))}</div>`:""}`:""}
  ${hp.ok.length||hp.tg?.ok.length?`<button class=p id=hs>분리 ${hp.ok.length}쌍 · 같은 반 ${hp.tg?.ok.length||0}쌍 등록</button>`:""}`}
 async function xlsxHist(){const g=window._ag||"g1",yr=new Date().getFullYear(),o=id=>byId(id)||{};
- const rows=src=>histPairs(src).map(p=>{const A=o(p.a),B=o(p.b);return[+g.slice(1),A.c??"",A.n??"",A.nm??"",A.b||"",sxl(A.g),B.c??"",B.n??"",B.nm??"",B.b||"",sxl(B.g),[...p.r].join(" / ")]});
+ const rows=src=>histPairs(src).map(p=>{const A=o(p.a),B=o(p.b);return[+g.slice(1),A.c??"",A.n??"",A.nm??"",A.b||"",sxl(A.g),B.c??"",B.n??"",B.nm??"",B.b||"",sxl(B.g),[...p.r].join(" / "),p.f?"Y":""]});
  const rw=rows(S),tw=rows(G);
- const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([["원학년","학생A 반","학생A 번호","학생A 이름","학생A 생년월일","학생A 성별","학생B 반","학생B 번호","학생B 이름","학생B 생년월일","학생B 성별","사유"],...rw]);
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([["원학년","학생A 반","학생A 번호","학생A 이름","학생A 생년월일","학생A 성별","학생B 반","학생B 번호","학생B 이름","학생B 생년월일","학생B 성별","사유","층분리"],...rw]);
  XLSX.utils.book_append_sheet(wb,ws,"분리이력");
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([XLSX.utils.sheet_to_json(ws,{header:1})[0],...tw]),"같은반");
  try{await dl.save({filename:`${yr}_${g.slice(1)}학년_분리이력.xlsx`,data:XLSX.write(wb,{type:"array",bookType:"xlsx"})})}catch(e){msg="다운로드 실패: "+(e.message||e.code);draw()}}
@@ -559,7 +561,7 @@ function parseHist(wb,g,sh=wb.SheetNames[0],have=SS){const rows=XLSX.utils.sheet
   const A=find(an,r[c("학생A생년월일")]),B=find(bn,r[c("학생B생년월일")]);if(!A||!B||A.x.id===B.x.id){miss.push(`${hk(an)}↔${hk(bn)}`);return}
   const[a,b]=[A.x.id,B.x.id].sort(),k=a+"|"+b;if(seen.has(k))return;seen.add(k);
   if(have.some(s=>s.u==="hist"&&[s.a,s.b].sort().join("|")===k)){dup++;return}
-  ok.push({a,b,A:A.x,B:B.x,weak:A.weak||B.weak,r:String(r[c("사유")]||"").trim()})});
+  ok.push({a,b,A:A.x,B:B.x,weak:A.weak||B.weak,r:String(r[c("사유")]||"").trim(),fl:r[c("층분리")]==="Y"})});
  return{ok,miss,dup,lab:`${sg||"이전"}학년 분리이력`}}
 function resetBox(){return`<div class=box><h2>${(window._ag||"g1").slice(1)}학년 데이터 초기화</h2>${rst?`<span class=err>${(window._ag||"g1").slice(1)}학년에서 선생님들이 등록한 분리 학생 ${S.length}건·특이사항 ${F.length}건이 모두 삭제됩니다. (다른 학년은 그대로입니다) 되돌릴 수 없습니다.</span> <button class=p id=rs2 style="background:var(--c2);border-color:var(--c2)">정말 삭제</button> <button id=rs0>취소</button>`:`<button id=rs1>특이사항·분리 학생 등록 초기화</button>`}<div class=mut>명렬, 나이스 배정, 교환 내역과 다른 학년의 등록은 유지됩니다.</div></div>`}
 /* 나이스 파일 기준으로 명렬 갱신: 파일에 없으면 전출, 명렬에 없으면 추가, 성적이 없으면 전입 */
@@ -582,9 +584,11 @@ function bindAdmin2(){const g=window._ag;
  document.querySelectorAll("[data-lg]").forEach(i=>i.oninput=()=>{window._lg[i.dataset.lg]=i.value});
  const slg=$("#slg");if(slg)slg.onclick=async()=>{await put("neis",g,{json:JSON.stringify(N[g]),grade:+g.slice(1),lang:JSON.stringify(lgGet())});slg.textContent="저장됨 ✔"};
  const xs=$("#xs");if(xs)xs.onclick=xlsxReg;
+ const fs=$("#flsv");if(fs)fs.onclick=async()=>{const g=window._ag,t=$("#flr").value.trim(),p=parseFloors(t);if(p.err){$("#flm").textContent=p.err;return}
+  if(await put("neisid","floor_"+g,{text:t,grade:+g.slice(1)})){FLOOR[g]=t;draw()}};
  const hx=$("#hx");if(hx)hx.onclick=xlsxHist;
  const hf=$("#hf");if(hf)hf.onchange=async()=>{const f=hf.files[0];if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});hp=parseHist(wb,window._ag);if(!hp.err&&wb.Sheets["같은반"])hp.tg=parseHist(wb,window._ag,"같은반",GG)}catch(e){hp={err:e.message}}draw()};
- const hs=$("#hs");if(hs)hs.onclick=async()=>{hs.disabled=true;hs.textContent="등록 중…";let k=0;for(const p of hp.tg?.ok||[])await put("sep",`${p.a}_${p.b}_hist_${Date.now().toString(36)}t${k++}_tog`,{a:p.a,b:p.b,u:"hist",n:hp.lab,r:p.r,k:"tog"});k=0;for(const p of hp.ok){if(await put("sep",`${p.a}_${p.b}_hist_${Date.now().toString(36)}${k}`,{a:p.a,b:p.b,u:"hist",n:hp.lab,r:`[${hp.lab}] ${p.r||"사유 없음"}${p.weak?" (이름만 일치·확인 필요)":""}`}))k++}hp={done:k};draw()};
+ const hs=$("#hs");if(hs)hs.onclick=async()=>{hs.disabled=true;hs.textContent="등록 중…";let k=0;for(const p of hp.tg?.ok||[])await put("sep",`${p.a}_${p.b}_hist_${Date.now().toString(36)}t${k++}_tog`,{a:p.a,b:p.b,u:"hist",n:hp.lab,r:p.r,k:"tog"});k=0;for(const p of hp.ok){if(await put("sep",`${p.a}_${p.b}_hist_${Date.now().toString(36)}${k}`,{a:p.a,b:p.b,u:"hist",n:hp.lab,fl:!!p.fl,r:`[${hp.lab}] ${p.r||"사유 없음"}${p.weak?" (이름만 일치·확인 필요)":""}`}))k++}hp={done:k};draw()};
  document.querySelectorAll("[data-ac]").forEach(b=>b.onclick=()=>{admC=b.dataset.ac==="sep"?"sep":+b.dataset.ac;draw()});
  const fl=$("#fl");if(fl)fl.onchange=async()=>{const f=fl.files[0];if(!f)return;try{pl=parseLang(XLSX.read(await f.arrayBuffer(),{type:"array"}),RR[g]||[],+g.slice(1))}catch(e){pl={err:e.message}}draw()};
  const svl=$("#svl");if(svl)svl.onclick=async()=>{const m=pl.map;await put("rosters",g,{json:JSON.stringify((RR[g]||[]).map(x=>m[x.id]?{...x,d:m[x.id]}:x)),grade:+g.slice(1)});pl={done:true};cur=null;draw()};
@@ -634,7 +638,7 @@ function adminV(){
  <div class=mut style="margin-bottom:6px">아래 모든 항목(편성·배정·교환 요청·내보내기·초기화·명렬 등록)은 선택한 ${n}학년에만 적용되고, 다른 학년 정보는 나타나지 않습니다.</div>
  ${statV(g,has)}
  <div class=ut>${[["1","① 준비"],["2","② 반배정"],["3","③ 요청 관리"],["4","④ 내보내기"]].map(([k,t])=>`<button class="${at===k?"on":""}" data-at="${k}">${t}${k==="3"&&pq?`<span class=bdg>${pq}</span>`:""}</button>`).join("")}</div>
- <div ${sh("1")}>${has?goneBox(g):""}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
+ <div ${sh("1")}>${floorBox(g)}${has?goneBox(g):""}${has?langBox(g):""}<div class=box><h2>${n}학년 명렬 등록·교체 (반편성 기초자료 .xlsx / .csv)</h2>
  <div style="margin-bottom:6px"><button id=tpR>📥 명렬 엑셀 양식 받기</button></div><input type=file id=fi accept=".xlsx,.xls,.csv"><div id=pv>${pend?pendV():""}</div>
  <div class=mut>양식 열: 학년·반명·번호·성명·성별(남/여 또는 1/2)·생년월일(비워도 됨). 학과·성적은 넣지 않습니다. 파일에 ${n}학년이 아닌 행이 있으면 무시합니다. 같은 학년을 다시 올리면 기존 명렬이 교체됩니다. 교체 시 반·번호가 바뀐 학생의 분리·특이사항 등록은 이어지지 않습니다.</div></div>
  <div class=box><h2>${n}학년 선생님께 보낼 링크</h2><div class=mut>이 사이트 주소 뒤에 #g${n} 을 붙인 주소입니다. 선생님은 이름과 비밀번호를 입력해 들어옵니다. ${n}학년 선생님 비밀번호로 들어오면 ${n}학년만 보입니다.</div>
@@ -768,7 +772,7 @@ function bindAdmin(){
  const tps=$("#tpS");if(tps)tps.onclick=()=>tpl("S");
   const sf=$("#sf");if(sf)sf.onchange=async()=>{const f=sf.files[0];if(f)await regScore(window._ag,f)};
   const doBal=(make,sel)=>{const g=window._ag,st=$(sel),n=(RR[g]||R[g]).filter(x=>!x.out&&!x.s&&!x.ns).length;if(n){st.innerHTML=`<b class=err>기준성적이 없는 학생이 ${n}명 있습니다. 먼저 기준성적을 확인해 주세요.</b>`;return}st.textContent="편성 중…";
-    setTimeout(()=>{const r=make(g);selCls=null;if(!r){st.innerHTML=`<b class=err>편성하지 못했습니다. 선택과목(일본어/중국어) 등록과 반 구성을 확인해 주세요.</b>`;return}if(!r.bad.length){cur=r;draw();return}
+    setTimeout(()=>{const r=make(g);selCls=null;if(!r){st.innerHTML=`<b class=err>편성하지 못했습니다. 선택과목(일본어/중국어) 등록과 반 구성을 확인해 주세요.</b>`;return}if(r.err){cur=null;$("#out").innerHTML="";$("#nout").innerHTML="";$("#reg").disabled=true;st.innerHTML=`<div class=sepbox><b class=err>⚠ 층분리를 지킬 수 없어 반배정을 멈췄습니다.</b><div>${r.err.map(esc).join("<br>")}</div></div>`;return}if(!r.bad.length){cur=r;draw();return}
     cur=null;$("#out").innerHTML="";$("#nout").innerHTML="";$("#reg").disabled=true;st.innerHTML=`<div class=sepbox><b class=err>⚠ 분리 학생을 모두 떼어 놓는 편성을 찾지 못했습니다. 아래 ${r.bad.length}쌍이 같은 반이 됩니다.</b><div>${r.bad.map(esc).join("<br>")}</div><button id=force>확인했습니다. 이대로 반편성</button></div>`;
     $("#force").onclick=()=>{cur=r;draw()}},30)};
   const rb=$("#runb");if(rb)rb.onclick=()=>doBal(runBal,"#st");
@@ -806,7 +810,36 @@ function parse(wb,gn){
 function pendV(){if(pend.err)return`<div class=err>${esc(pend.err)}</div>`;
  return Object.entries(pend.by).map(([g,l])=>`<div>${g}학년 · ${new Set(l.map(x=>x.c)).size}개 반 · ${l.length}명${g==1?"":l.some(x=>x.d)?` (일본어 ${l.filter(x=>x.d!=="c").length} / 중국어 ${l.filter(x=>x.d==="c").length})`:" · 선택과목은 명렬 저장 후 제2외국어 양식으로 등록하세요"} ${R["g"+g]?'<b class=err>기존 명렬을 교체합니다</b>':""}</div>`).join("")+(pend.w.length?`<div class=err>${pend.w.slice(0,5).map(esc).join("<br>")}${pend.w.length>5?"<br>…":""}</div>`:"")+`<button class=p id=svr>명렬 저장</button>`}
 /* ---------- 편성 알고리즘 ---------- */
-function plan(L,nJ,nC){
+function parseFloors(t){const of={},list=String(t||"").split(",").map(v=>v.trim()).filter(Boolean);
+ for(let i=0;i<list.length;i++){const m=list[i].match(/^(\d+)\s*(?:반)?\s*(?:[-~]\s*(\d+)\s*(?:반)?)?$/);if(!m||+(m[2]||m[1])<+m[1]||+(m[2]||m[1])>99)return{err:"형식을 확인해 주세요. 예: 1-3, 4-13"};
+  for(let k=+m[1];k<=+(m[2]||m[1]);k++){if(of[k]!==undefined)return{err:`${k}반이 두 층에 겹쳐 있습니다.`};of[k]=i}}
+ return{of,n:list.length,list}}
+function floorBox(g){const p=parseFloors(FLOOR[g]);return`<div class=box><h2>${g.slice(1)}학년 층별 반 설정</h2><div class=mut>같은 층에 있는 반을 묶어 쉼표로 나눠 적어 주세요. 예: 1-3, 4-13</div><input id=flr value="${esc(FLOOR[g]||"")}" style="width:100%;margin:6px 0"><div id=flm class=err></div><button class=p id=flsv>층 설정 저장</button>${p.n?`<div class=mut>${p.list.map((v,i)=>`${i+1}번째 층: ${esc(v)}반`).join(" · ")}</div>`:""}</div>`}
+/* 분리 대상은 다른 반, 층분리 대상(fadj)은 다른 층이 되도록 배정. 못 찾으면 null */
+function solve(V,adj,dom,fadj,F){for(let t=0;t<20;t++){const col={},size={};let steps=0;
+  const free=v=>dom[v].filter(c=>![...(adj[v]||[])].some(p=>col[p]===c)&&![...(fadj[v]||[])].some(p=>p in col&&F(col[p])===F(c)));
+  const go=()=>{if(++steps>20000)return false;let v=null,o,key;for(const u of V){if(u in col)continue;const f=free(u),q=f.length*1000-(adj[u]?.size||0);if(v===null||q<key){v=u;o=f;key=q}}
+   if(v===null)return true;for(const c of o.sort((a,b)=>(size[a]||0)-(size[b]||0)||Math.random()-.5)){col[v]=c;size[c]=(size[c]||0)+1;if(go())return true;delete col[v];size[c]--}return false};
+  if(go())return col}
+ return null}
+function floorPlan(g,L,nJ,nC,q){const M=new Map(L.map(x=>[x.id,x])),adj={},fadj={},add=(o,a,b)=>{(o[a]=o[a]||new Set()).add(b);(o[b]=o[b]||new Set()).add(a)};
+ S.forEach(s=>{if(s.a!==s.b&&M.has(s.a)&&M.has(s.b)){add(adj,s.a,s.b);if(s.fl)add(fadj,s.a,s.b)}});
+ const FV=Object.keys(fadj);if(!FV.length)return{};
+ const fp=parseFloors(FLOOR[g]),real=k=>q?q[k-1]:k,F=k=>fp.of[real(k)],rng=(a,n)=>[...Array(Math.max(0,n))].map((_,i)=>a+i+1),dom={};
+ L.forEach(x=>dom[x.id]=x.d==="c"?rng(nJ,nC):rng(0,nJ));
+ const nm=id=>`${M.get(id).nm}(${id})`,pairs=FV.flatMap(a=>[...fadj[a]].filter(b=>a<b).map(b=>[a,b])),plist=l=>l.map(([a,b])=>`${nm(a)} ↔ ${nm(b)}`);
+ if(!(fp.n>1))return{err:["층 설정이 없거나 한 층뿐입니다. ① 준비 탭에서 층별 반을 설정해 주세요.",...plist(pairs)]};
+ const miss=rng(0,nJ+nC).map(real).filter(k=>fp.of[k]===undefined);if(miss.length)return{err:[`층 설정에 빠진 반이 있습니다: ${miss.join(", ")}반`]};
+ const fonly=solve(FV,fadj,dom,fadj,F);
+ if(!fonly){const why=[],seen=new Set();
+  pairs.forEach(([a,b])=>{const fl=new Set([...dom[a],...dom[b]].map(F));if(fl.size===1)why.push(`${nm(a)} ↔ ${nm(b)}: 두 학생이 갈 수 있는 반이 모두 같은 층입니다. (제2외국어별 반 구성 확인)`)});
+  if(!why.length)FV.forEach(v=>{if(seen.has(v))return;const C=[v];seen.add(v);for(const u of C)for(const p of fadj[u])if(!seen.has(p)){seen.add(p);C.push(p)}
+    if(!solve(C,fadj,dom,fadj,F))why.push(`${C.map(nm).join(", ")}: 서로 얽힌 층분리를 ${fp.n}개 층과 제2외국어별 반 구성으로는 만족할 수 없습니다.`)});
+  return{err:why}}
+ const V=Object.keys(adj),all=solve(V,adj,dom,fadj,F);if(all)return{pos:all,fadj,F};
+ if(solve(V,adj,dom,{},F))return{err:["층분리와 반 분리 조건을 동시에 만족하는 배치를 찾지 못했습니다. 아래 층분리 학생들의 분리 등록을 확인해 주세요.",...plist(pairs)]};
+ return{pos:fonly,fadj,F}}
+function plan(L,nJ,nC,FP={}){const at={...(FP.pos||{})},fits=(id,k)=>![...(FP.fadj?.[id]||[])].some(p=>FP.F(at[p])===FP.F(k));
  const as={},adj={};S.forEach(s=>{(adj[s.a]=adj[s.a]||new Set()).add(s.b);(adj[s.b]=adj[s.b]||new Set()).add(s.a)});
  /* 같은 반 희망: 같은 제2외국어끼리만, 분리 조건과 충돌하지 않고 한 묶음 5명까지 */
  const tog={},unit={};L.forEach(x=>unit[x.id]=[x.id]);
@@ -817,7 +850,7 @@ function plan(L,nJ,nC){
  for(const [M,k,off] of groups){if(!M.length||!k)continue;
   const n=M.length,pB=M.filter(x=>x.g==1).length/n,mu=M.reduce((a,x)=>a+x.s,0)/n,sd=Math.sqrt(M.reduce((a,x)=>a+(x.s-mu)**2,0)/n)||1,pT=TI.map(i=>M.filter(x=>tys(x.id).includes(i)).length/n);
   const pE=M.filter(x=>othF(x.id)).length/n,T=M.map(x=>tys(x.id)),sh=[...M].sort(()=>Math.random()-.5).sort((a,b)=>b.s-a.s);
-  const C=Array.from({length:k},()=>[]);const col=colorSep(M,adj,k),cnt=(m,x)=>m.filter(y=>adj[x.id]?.has(y.id)).length;
+  const C=Array.from({length:k},()=>[]);const col=FP.pos?Object.fromEntries(M.filter(x=>x.id in FP.pos).map(x=>[x.id,FP.pos[x.id]-off-1])):colorSep(M,adj,k),cnt=(m,x)=>m.filter(y=>adj[x.id]?.has(y.id)).length;
    /* 분리 학생을 먼저 겹치지 않게 앉히고, 나머지는 인원이 적은 반부터 채움 */
    if(col)sh.forEach(x=>{if(x.id in col)C[col[x.id]].push(x)});
    sh.forEach(x=>{if(col&&x.id in col)return;const best=C.map((m,i)=>[cnt(m,x),m.length,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])[0];C[best[2]].push(x)});
@@ -827,7 +860,7 @@ function plan(L,nJ,nC){
    let v=3*(b-s*pB)**2+.6*((sum-s*mu)/sd)**2+1000*sp/2;t.forEach((c,i)=>v+=2*(c-s*pT[i])**2);v+=6*(m.filter(x=>othF(x.id)).length-s*pE)**2;Object.values(pc).forEach(c=>v+=c*(c-1)/2*.8);return v};
   M.forEach(x=>x.pc=x.c);
   if(k>1)for(let it=0;it<60000;it++){const a=Math.random()*k|0,b=Math.random()*k|0;if(a===b)continue;const i=Math.random()*C[a].length|0,j=Math.random()*C[b].length|0;
-   const A=C[a],B=C[b],x=A[i],y=B[j],v0=vio(A)+vio(B),t0=tc(A)+tc(B),before=cost(A)+cost(B);A[i]=y;B[j]=x;const dv=vio(A)+vio(B)-v0,dt=tc(A)+tc(B)-t0;if(dv>0||(!dv&&(dt<0||(!dt&&cost(A)+cost(B)>before)))){A[i]=x;B[j]=y}}
+   const A=C[a],B=C[b],x=A[i],y=B[j];if(!x||!y||!fits(x.id,off+b+1)||!fits(y.id,off+a+1))continue;const v0=vio(A)+vio(B),t0=tc(A)+tc(B),before=cost(A)+cost(B);A[i]=y;B[j]=x;const dv=vio(A)+vio(B)-v0,dt=tc(A)+tc(B)-t0;if(dv>0||(!dv&&(dt<0||(!dt&&cost(A)+cost(B)>before)))){A[i]=x;B[j]=y}else{if(x.id in at)at[x.id]=off+b+1;if(y.id in at)at[y.id]=off+a+1}}
   C.forEach((m,i)=>m.forEach(x=>as[x.id]=off+i+1))}
  return as}
 /* 분리 학생끼리 겹치지 않는 반 번호 찾기. 못 찾으면 null */
@@ -847,8 +880,8 @@ function layout(nJ,T){const all=[...Array(T)].map((_,i)=>i+1);if((window._lay||"
 function laySel(){return`<label style="display:inline-block;margin:6px 0">균등 반편성 반 배치 <select class=lay><option value=fb>앞반 일본어, 뒷반 중국어</option><option value=oe ${window._lay==="oe"?"selected":""}>홀수반 일본어, 짝수반 중국어</option></select></label>`}
 function runNeis(g){const B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),m={};B.forEach(x=>{const k=N[g][x.id];if(k)(m[k]=m[k]||[]).push(x)});
  const K=Object.keys(m).map(Number).sort((a,b)=>a-b),nJ=jCount(g,K.length),P=layout(nJ,K.length).map(i=>K[i-1]);
- const r=runBal(g,nJ,K.length-nJ);if(r){r.L=r.L.map(x=>({...x,nc:P[x.nc-1]}));r.neis=true;r.K=K;r.nJ=nJ;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>P[k-1]+"반"))}return r}
-function runBal(g,nJ,nC0){const{N,j,c}=cntOf(g),nC=nC0??((j&&c)?window._nc:(c?N:0)),B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),V=B.filter(x=>x.s),av=Math.round(V.reduce((a,x)=>a+x.s,0)/(V.length||1));B.forEach(x=>{if(!x.s&&x.ns){x.s=av;x.nm+=" (전입)"}});const as=plan(B.map(x=>({...x})),nJ??N-nC,nC),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;if(nJ===undefined&&!noSel(g)){const q=layout(N-nC,N);r.L=r.L.map(x=>({...x,nc:q[x.nc-1]}))}const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
+ const r=runBal(g,nJ,K.length-nJ,P);if(r&&!r.err){r.L=r.L.map(x=>({...x,nc:P[x.nc-1]}));r.neis=true;r.K=K;r.nJ=nJ;r.bad=r.bad.map(t=>t.replace(/^(\d+)반/,(_,k)=>P[k-1]+"반"))}return r}
+function runBal(g,nJ,nC0,map){const{N,j,c}=cntOf(g),nC=nC0??((j&&c)?window._nc:(c?N:0)),B=(RR[g]||R[g]).filter(x=>!x.out).map(x=>({...x})),V=B.filter(x=>x.s),av=Math.round(V.reduce((a,x)=>a+x.s,0)/(V.length||1));B.forEach(x=>{if(!x.s&&x.ns){x.s=av;x.nm+=" (전입)"}});const q=map||(nJ===undefined&&!noSel(g)?layout(N-nC,N):null),FP=floorPlan(g,B,nJ??N-nC,nC,q);if(FP.err)return FP;const as=plan(B.map(x=>({...x})),nJ??N-nC,nC,FP),r=mk(g,as,B);if(r){r.sc=Object.fromEntries(B.map(x=>[x.id,x.s]));r.bal=true;if(!map&&q){r.L=r.L.map(x=>({...x,nc:q[x.nc-1]}))}const nc=Object.fromEntries(r.L.map(x=>[x.id,x]));r.bad=[...new Map(S.filter(q=>nc[q.a]&&nc[q.b]&&q.a!==q.b&&nc[q.a].nc===nc[q.b].nc).map(q=>[[q.a,q.b].sort().join(),`${nc[q.a].nc}반: ${nc[q.a].nm}(${q.a}), ${nc[q.b].nm}(${q.b})`])).values()]}return r}
 /* ---------- 기준성적 등록 ---------- */
 let scMsg="";
 function outBox(g){const o=(RR[g]||R[g]).filter(x=>x.out).sort((a,b)=>a.c-b.c||a.n-b.n);return`<div class=box><h2>반편성에서 제외된 학생 (${g.slice(1)}학년): ${o.length}명</h2>${o.length?`<div class=mut style="margin-bottom:6px">명렬에는 있지만 저장한 나이스 반편성 파일에 없어 전출로 처리한 학생입니다.</div><div class=sc><table><tr><th>현재 반<th>번호<th>성명<th>성별</tr>${o.map(x=>`<tr><td>${x.c}<td>${x.n}<td>${esc(x.nm)}<td>${sxl(x.g)}</tr>`).join("")}</table></div>`:`<div class=mut>제외된 학생이 없습니다. 나이스 반편성 파일을 저장하면 파일에 없는 학생이 여기에 표시됩니다.</div>`}</div>`}
