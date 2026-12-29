@@ -352,9 +352,28 @@ function linkPlans(s,a,L,g,k){const out=[],sp=SP(),sw=(m,x,y)=>({...m,[x]:m[y],[
  go(a,[],new Set([s.id]),0);
  const gap=p=>p.steps.reduce((t,x)=>t+Math.abs(byId(x.a).s-byId(x.b).s),0);
  return out.sort((p,q)=>p.nw-q.nw||p.steps.length-q.steps.length||gap(p)-gap(q)).slice(0,3)}
+/* 직접 선택: 분리 대상마다 나갈 반과 교환 학생을 고름 */
+let man={id:null,c:0,steps:[]};
+function manV(s,a,L,g,k){if(man.id!==s.id)man={id:s.id,c:0,steps:[]};
+ let m={...a};const used=new Set([s.id]);
+ if(!man.steps.every(t=>{if(m[t.a]!==t.ca||m[t.b]!==t.cb)return false;m[t.a]=t.cb;m[t.b]=t.ca;used.add(t.a);used.add(t.b);return true})){man={id:s.id,c:0,steps:[]};m={...a};used.clear();used.add(s.id)}
+ const b=blk(s.id,m,k)[0],sp=SP()[s.id]||new Set(),card=(z,attr,who)=>`<div class=cand ${attr}="${z.y.id}">${esc(nl(z.y.id))} <span class=mut>${sxl(z.y.g)} · 성적 ${z.y.s} (${z.y.s>=who.s?"+":""}${(z.y.s-who.s).toFixed(1)})</span> ${z.y.g===who.g?"":'<span class=tg style="background:var(--c4)">성별 다름</span>'} ${tagH(z.y.id)}${z.nw.length?`<div class=err style="font-size:12px">⚠ 새로 생김: ${z.nw.map(esc).join(", ")}</div>`:""}</div>`;
+ let h=`<h2 style="margin-top:14px">직접 선택</h2>`+man.steps.map((t,i)=>`<div class=ok>✔ ${i+1}. ${swTx(t)}</div>`).join("")+(man.steps.length?`<button data-mback=1>한 단계 뒤로</button>`:"");
+ if(b){const B=byId(b),C=candsA(B,m,L,g).filter(z=>!used.has(z.y.id)&&!sp.has(z.y.id)&&m[z.y.id]!==k),ks=[...new Set(Object.values(m))].filter(c=>c!==k).sort((x,y)=>x-y),
+   direct=!man.steps.length&&blk(s.id,a,k).length===1&&candsA(s,a,L,g,k).some(z=>z.y.id===b),n=c=>C.filter(z=>m[z.y.id]===c).length+(direct&&c===a[s.id]?1:0);
+  if(!ks.includes(man.c))man.c=ks.find(n)||ks[0];
+  const l=C.filter(z=>m[z.y.id]===man.c);
+  h+=`<div style="margin:8px 0"><b>${esc(nl(b))}</b>이(가) 나갈 반 <select id=mcls>${ks.map(c=>`<option value="${c}" ${c===man.c?"selected":""}>${c}반 (가능 ${n(c)}명)</option>`).join("")}</select></div>`
+   +(direct&&man.c===a[s.id]?`<div class=cand data-mf="${b}"><b>${esc(nl(s.id))}와 직접 맞교환 (1건으로 끝)</b></div>`:"")
+   +(l.map(z=>card(z,"data-my",B)).join("")||(n(man.c)?"":'<div class=mut>이 반에는 교환 가능한 학생이 없습니다. 다른 반을 선택하세요.</div>'))}
+ else{const C=candsA(s,m,L,g,k).filter(z=>!used.has(z.y.id));
+  h+=`<div style="margin:8px 0">마지막 단계: <b>${esc(nl(s.id))}</b>와(과) 바꿀 ${k}반 학생을 고르면 시험 교환에 담깁니다.</div>`+(C.map(z=>card(z,"data-mf",s)).join("")||'<div class=err>교환 가능한 학생이 없습니다. 한 단계 뒤로 가서 다시 고르세요.</div>')}
+ window._man={m,b,s:s.id};return h}
+/* 시험 교환에 묶음으로 담기 */
+function addLink(steps){const gid="g"+Date.now()+Math.random().toString(36).slice(2,6);steps.forEach((t,i)=>trial.push({...t,gid,gi:i+1,gt:steps.length}));man={id:null,c:0,steps:[]};tr.id=null;tr.on=false;selS=null;draw()}
 const swTx=t=>`${esc(nl(t.a))} ${t.ca}반 ↔ ${esc(nl(t.b))} ${t.cb}반`;
 function linkV(s,a,L,g,k){const P=linkPlans(s,a,L,g,k);window._plans=P;
- return`<div class=sepbox><h2>연계 교환: ${esc(nl(s.id))} → ${k}반</h2><div class=err>분리 대상 ${blk(s.id,a,k).map(p=>esc(nl(p))).join(", ")}을(를) 먼저 내보냅니다.</div><button data-tx=1>선택 취소</button>`+(P.map((p,i)=>`<div class=cand data-plan="${i}"><b>추천 ${i+1} · 교환 ${p.steps.length}건</b>${p.nw?` <span class=err>⚠ 새 확인 사항 ${p.nw}건</span>`:""}${p.steps.map(t=>`<div>${swTx(t)}</div>`).join("")}</div>`).join("")||'<div class=err>조건에 맞는 연계 교환 조합이 없습니다.</div>')+`</div>`}
+ return`<div class=sepbox><h2>연계 교환: ${esc(nl(s.id))} → ${k}반</h2><div class=err>분리 대상 ${blk(s.id,a,k).map(p=>esc(nl(p))).join(", ")}을(를) 먼저 내보냅니다.</div><button data-tx=1>선택 취소</button> 성적 범위 <select id=tbd>${[[.25,"좁게"],[.5,"보통"],[1,"넓게"]].map(v=>`<option value="${v[0]}" ${v[0]===band?"selected":""}>${v[1]}</option>`).join("")}</select><h2>앱 추천</h2>`+(P.map((p,i)=>`<div class=cand data-plan="${i}"><b>추천 ${i+1} · 교환 ${p.steps.length}건</b>${p.nw?` <span class=err>⚠ 새 확인 사항 ${p.nw}건</span>`:""}${p.steps.map(t=>`<div>${swTx(t)}</div>`).join("")}</div>`).join("")||'<div class=err>조건에 맞는 연계 교환 조합이 없습니다.</div>')+manV(s,a,L,g,k)+`</div>`}
 /* 묶음 요청은 전부 승인하거나 전부 반려 */
 const grp=gid=>W.filter(w=>w.gid===gid).sort(byOrd);
 function gOk(g,m){if(m.length!==m[0].gt||m.some(w=>pinMap()[w.a]||pinMap()[w.b]))return false;const v=vstate(g,ord(m[0]));if(!v)return false;
@@ -425,7 +444,12 @@ function bindA(){const g=+location.hash[2],k0="g"+g;
  const tbd=$("#tbd");if(tbd)tbd.onchange=()=>{band=+tbd.value;draw()};
  const tq=$("#tq");if(tq){const A0=asgOf(k0),L0=R[k0].filter(x=>A0.a[x.id]),bt=()=>document.querySelectorAll("[data-tp]").forEach(c=>c.onclick=()=>{tr.id=c.dataset.tp;draw()});
   tq.oninput=()=>{tr.q=tq.value;$("#tres").innerHTML=trRes(selA,withTrial(A0.a),L0);bt()};bt()}
- document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{const p=window._plans[+b.dataset.plan],gid="g"+Date.now()+Math.random().toString(36).slice(2,6);p.steps.forEach((t,i)=>trial.push({...t,gid,gi:i+1,gt:p.steps.length}));tr.id=null;tr.on=false;selS=null;draw()});
+ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>addLink(window._plans[+b.dataset.plan].steps));
+  const step=(x,y)=>({a:x,b:y,ca:window._man.m[x],cb:window._man.m[y]});
+  const mc=$("#mcls");if(mc)mc.onchange=()=>{man.c=isNaN(+mc.value)?mc.value:+mc.value;draw()};
+  document.querySelectorAll("[data-my]").forEach(e=>e.onclick=()=>{man.steps.push(step(window._man.b,e.dataset.my));draw()});
+  document.querySelectorAll("[data-mf]").forEach(e=>e.onclick=()=>{const{b,s:id}=window._man;addLink([...man.steps,b?step(id,b):step(id,e.dataset.mf)])});
+  document.querySelectorAll("[data-mback]").forEach(e=>e.onclick=()=>{man.steps.pop();draw()});
   document.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{const A=asgOf(k0),a=withTrial(A.a),x=tr.id;if(!x||!a[x])return;trial.push({a:x,b:b.dataset.ty,ca:a[x],cb:a[b.dataset.ty]});tr.id=null;tr.on=false;selS=null;draw()});
 
  const wb=$("#wb");if(wb)wb.onclick=()=>{showW=true;draw()};const bd=$("#bd");if(bd)bd.onchange=()=>{band=+bd.value;draw()};const gds=$("#gd");if(gds)gds.onchange=()=>{gd=+gds.value;draw()};const pgs=$("#pg");if(pgs)pgs.onchange=()=>{pg=+pgs.value;draw()};
