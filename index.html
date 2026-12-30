@@ -939,12 +939,16 @@ const fixOf=(g,L)=>{const ids=new Set(L.map(x=>String(x.id)));return Object.from
 function clsLang(g){const m={};if(noSel(g))return m;let K,nJ;if(N[g]){K=[...new Set(Object.values(N[g]))].filter(Boolean).sort((a,b)=>a-b);nJ=jCount(g,K.length)}else{const{N:n,j,c}=cntOf(g),nC=(j&&c)?window._nc:(c?n:0);K=Array.from({length:n||0},(_,i)=>i+1);nJ=K.length-(nC||0)}
  layout(nJ,K.length).map(i=>K[i-1]).forEach((k,i)=>m[k]=i<nJ?"j":"c");return m}
 const lgNm=v=>v==="c"?"중국어":"일본어";
-function preBox(g){const CL=clsLang(g);const L=(RR[g]||R[g]||[]).filter(x=>!x.out),K=N[g]?[...new Set(Object.values(N[g]))].filter(Boolean).sort((a,b)=>a-b):Array.from({length:cntOf(g).N||0},(_,i)=>i+1),F=Object.entries(FIX[g]||{}).sort((a,b)=>a[1]-b[1]);
+const preFind=(g,v)=>{v=String(v||"").trim();const mm=v.match(/\((\d+)\)/);return (RR[g]||R[g]||[]).filter(x=>!x.out&&(mm?String(x.id)===mm[1]:String(x.id)===v||x.nm===v))};
+/* 선택한 학생이 갈 수 있는 반만 목록에 표시 */
+function preOpts(g){const c=preFind(g,fxq);if(c.length!==1)return`<option value="">학생을 먼저 선택</option>`;const CL=clsLang(g),K=N[g]?[...new Set(Object.values(N[g]))].filter(Boolean).sort((a,b)=>a-b):Array.from({length:cntOf(g).N||0},(_,i)=>i+1),ok=K.filter(k=>!CL[k]||(c[0].d==="c")===(CL[k]==="c"));
+ return`<option value="">${ok.length?"넣을 반 선택":"배치 가능한 반이 없음"}</option>`+ok.map(k=>`<option value=${k} ${+fxk===k?"selected":""}>${k}반${CL[k]?" ("+lgNm(CL[k])+")":""}</option>`).join("")}
+function preBox(g){const CL=clsLang(g);const L=(RR[g]||R[g]||[]).filter(x=>!x.out),F=Object.entries(FIX[g]||{}).sort((a,b)=>a[1]-b[1]);
  const row=([id,k])=>{const x=L.find(z=>String(z.id)===id);let w="";if(x&&CL[k]&&(x.d==="c")!==(CL[k]==="c"))w=` <b class=err>선택과목 불일치 (${k}반은 ${lgNm(CL[k])}반): 삭제 후 다시 지정하세요.</b>`
   return`<div style="margin:4px 0">${x?esc(x.nm)+" ("+id+")"+(noSel(g)?"":", "+dn(x.d)):id+" (명단에 없음)"} → <b>${k}반</b> <button data-pfdel="${id}">삭제</button>${w}</div>`};
  return`<hr><h2>특정 학생 미리 배치</h2><div class=mut>지정한 학생은 선택한 반에 고정하고 나머지를 균등 편성합니다. 선택과목이 맞는 반에만 지정할 수 있습니다. 무작위 반편성에는 적용되지 않습니다.</div>
-<datalist id=pfl>${L.map(x=>`<option value="${esc(x.nm)}(${x.id})">`).join("")}</datalist><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><input id=pfq list=pfl placeholder="이름 또는 학번 검색" value="${esc(fxq)}" style="flex:1;min-width:200px"><select id=pfk><option value="">넣을 반 선택</option>${K.map(k=>`<option value=${k} ${+fxk===k?"selected":""}>${k}반${CL[k]?" ("+lgNm(CL[k])+")":""}</option>`).join("")}</select><button class=p id=pfadd>추가</button></div><div class=err>${esc(fxm)}</div>${F.map(row).join("")}`}
-function bindPre(){const g=window._ag,q=$("#pfq"),k=$("#pfk"),add=$("#pfadd");if(q)q.oninput=()=>fxq=q.value;if(k)k.onchange=()=>fxk=k.value;
+<datalist id=pfl>${L.map(x=>`<option value="${esc(x.nm)}(${x.id})">`).join("")}</datalist><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><input id=pfq list=pfl placeholder="이름 또는 학번 검색" value="${esc(fxq)}" style="flex:1;min-width:200px"><select id=pfk>${preOpts(g)}</select><button class=p id=pfadd>추가</button></div><div class=err>${esc(fxm)}</div>${F.map(row).join("")}`}
+function bindPre(){const g=window._ag,q=$("#pfq"),k=$("#pfk"),add=$("#pfadd");if(q)q.oninput=()=>{fxq=q.value;fxk="";if(k)k.innerHTML=preOpts(g)};if(k)k.onchange=()=>fxk=k.value;
  const save=async m=>{if(await put("neisid","fix_"+g,{json:JSON.stringify(m),grade:+g.slice(1)})){FIX[g]=m;cur=null;fxm=""}else fxm="저장하지 못했습니다.";draw()};
  if(add)add.onclick=()=>{const L=(RR[g]||R[g]).filter(x=>!x.out),v=q.value.trim(),mm=v.match(/\((\d+)\)/),c=L.filter(x=>mm?String(x.id)===mm[1]:String(x.id)===v||x.nm===v);
   if(c.length!==1){fxm=c.length?"동명이인이 있습니다. 목록에서 학번까지 골라 주세요.":"학생을 찾지 못했습니다.";draw();return}if(!k.value){fxm="넣을 반을 선택하세요.";draw();return}
